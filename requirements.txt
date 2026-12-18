@@ -10,3 +10,4 @@ python-dotenv
 jupyter
 pytest
 python-pptx
+sentence-transformers
