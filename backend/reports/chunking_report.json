@@ -1,0 +1,53 @@
+{
+    "configuration": {
+        "chunk_size": 200,
+        "overlap": 30,
+        "similarity_threshold": 0.5
+    },
+    "comparison": {
+        "fixed_size": {
+            "number_of_chunks": 1,
+            "average_chunk_length": 1011,
+            "minimum_chunk_length": 1011,
+            "maximum_chunk_length": 1011,
+            "processing_time_seconds": 0.0,
+            "chunks": [
+                "Natural Language Processing (NLP) is a field of artificial intelligence that enables computers to understand, interpret, and generate human language. Machine learning plays an important role in NLP. Algorithms learn patterns from large amounts of text data and use these patterns to perform tasks such as classification, translation, and summarization. Text preprocessing is an essential step in NLP pipelines. It includes removing unnecessary characters, normalizing text, and preparing documents for further processing. Document chunking divides large documents into smaller sections. Fixed-size chunking splits text into sections of a predefined size. Recursive chunking attempts to preserve natural text boundaries. Semantic chunking groups sentences according to their contextual similarity. Retrieval-Augmented Generation (RAG) combines information retrieval with generative language models. It retrieves relevant document chunks and provides them as context to a language model when generating an answer."
+            ]
+        },
+        "recursive": {
+            "number_of_chunks": 8,
+            "average_chunk_length": 151.75,
+            "minimum_chunk_length": 85,
+            "maximum_chunk_length": 198,
+            "processing_time_seconds": 0.0001,
+            "chunks": [
+                "Natural Language Processing (NLP) is a field of artificial intelligence\nthat enables computers to understand, interpret, and generate human language.",
+                ", and generate human language.Machine learning plays an important role in NLP. Algorithms learn patterns\nfrom large amounts of text data and use these patterns to perform tasks",
+                "hese patterns to perform taskssuch as classification, translation, and summarization.",
+                "ranslation, and summarization.Text preprocessing is an essential step in NLP pipelines. It includes\nremoving unnecessary characters, normalizing text, and preparing documents\nfor further processing.",
+                "uments\nfor further processing.Document chunking divides large documents into smaller sections. Fixed-size\nchunking splits text into sections of a predefined size. Recursive chunking",
+                "fined size. Recursive chunkingattempts to preserve natural text boundaries. Semantic chunking groups\nsentences according to their contextual similarity.",
+                "o their contextual similarity.Retrieval-Augmented Generation (RAG) combines information retrieval with\ngenerative language models. It retrieves relevant document chunks and",
+                "s relevant document chunks andprovides them as context to a language model when generating an answer."
+            ]
+        },
+        "semantic": {
+            "number_of_chunks": 8,
+            "average_chunk_length": 125.5,
+            "minimum_chunk_length": 57,
+            "maximum_chunk_length": 198,
+            "processing_time_seconds": 5.3627,
+            "chunks": [
+                "Natural Language Processing (NLP) is a field of artificial intelligence\nthat enables computers to understand, interpret, and generate human language. Machine learning plays an important role in NLP.",
+                "Algorithms learn patterns\nfrom large amounts of text data and use these patterns to perform tasks\nsuch as classification, translation, and summarization.",
+                "Text preprocessing is an essential step in NLP pipelines.",
+                "It includes\nremoving unnecessary characters, normalizing text, and preparing documents\nfor further processing.",
+                "Document chunking divides large documents into smaller sections. Fixed-size\nchunking splits text into sections of a predefined size. Recursive chunking\nattempts to preserve natural text boundaries.",
+                "Semantic chunking groups\nsentences according to their contextual similarity.",
+                "Retrieval-Augmented Generation (RAG) combines information retrieval with\ngenerative language models.",
+                "It retrieves relevant document chunks and\nprovides them as context to a language model when generating an answer."
+            ]
+        }
+    }
+}
