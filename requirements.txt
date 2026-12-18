@@ -9,3 +9,4 @@ langgraph
 python-dotenv
 jupyter
 pytest
+python-pptx
