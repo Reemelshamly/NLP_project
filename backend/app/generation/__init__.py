@@ -8,9 +8,18 @@ from backend.app.generation.prompts import (
     build_messages,
 )
 
+from backend.app.generation.context_formatter import (
+    format_context,
+    format_citation,
+    extract_source_metadata,
+)
+
 __all__ = [
     "SYSTEM_PROMPT",
     "USER_PROMPT_TEMPLATE",
     "build_user_prompt",
     "build_messages",
+    "format_context",
+    "format_citation",
+    "extract_source_metadata",
 ]
