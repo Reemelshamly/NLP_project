@@ -1,0 +1,46 @@
+[
+    {
+        "dimension": 384,
+        "method": "Original embeddings",
+        "positive_similarity": 0.6725881546735764,
+        "negative_similarity": 0.027803180972114205,
+        "similarity_gap": 0.6447849737014621,
+        "bytes_per_vector_float32": 1536,
+        "storage_reduction_percent": 0.0,
+        "loading_time_seconds": 4.139964800000598,
+        "encoding_time_seconds": 4.304770200000348
+    },
+    {
+        "dimension": 256,
+        "method": "PCA",
+        "positive_similarity": 0.8026342839002609,
+        "negative_similarity": 0.451013945043087,
+        "similarity_gap": 0.3516203388571739,
+        "bytes_per_vector_float32": 1024,
+        "storage_reduction_percent": 33.333333333333336,
+        "loading_time_seconds": 4.139964800000598,
+        "encoding_time_seconds": 4.304770200000348
+    },
+    {
+        "dimension": 128,
+        "method": "PCA",
+        "positive_similarity": 0.8028002753853798,
+        "negative_similarity": 0.4510515555739403,
+        "similarity_gap": 0.3517487198114395,
+        "bytes_per_vector_float32": 512,
+        "storage_reduction_percent": 66.66666666666667,
+        "loading_time_seconds": 4.139964800000598,
+        "encoding_time_seconds": 4.304770200000348
+    },
+    {
+        "dimension": 64,
+        "method": "PCA",
+        "positive_similarity": 0.8109989687800407,
+        "negative_similarity": 0.4524262882769108,
+        "similarity_gap": 0.35857268050312996,
+        "bytes_per_vector_float32": 256,
+        "storage_reduction_percent": 83.33333333333334,
+        "loading_time_seconds": 4.139964800000598,
+        "encoding_time_seconds": 4.304770200000348
+    }
+]
