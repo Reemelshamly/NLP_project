@@ -16,3 +16,16 @@ venv/
 # Local data and generated files
 data/processed/
 *.log
+# ChromaDB generated data
+backend/data/chroma_db/
+backend/data/chroma_test/
+
+# Model weights and downloaded models
+*.bin
+*.safetensors
+*.pt
+*.pth
+
+# Python cache
+__pycache__/
+*.py[cod]
