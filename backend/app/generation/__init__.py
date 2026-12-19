@@ -29,8 +29,10 @@ __all__ = [
     "DocumentSummarizer",
     "QuizGenerator",
     "FlashcardGenerator",
+    "DocumentComparator",
 ]
 
 from backend.app.generation.summarizer import DocumentSummarizer
 from backend.app.generation.quiz_generator import QuizGenerator
 from backend.app.generation.flashcard_generator import FlashcardGenerator
+from backend.app.generation.document_comparator import DocumentComparator
