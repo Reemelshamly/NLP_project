@@ -26,5 +26,7 @@ __all__ = [
     "extract_source_metadata",
     "AnswerGenerator",
     "AnswerEvaluator",
+    "DocumentSummarizer",
 ]
 
+from backend.app.generation.summarizer import DocumentSummarizer
