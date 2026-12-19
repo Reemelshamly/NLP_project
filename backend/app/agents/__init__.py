@@ -1,4 +1,3 @@
-
 """Agent components for the Contexta RAG workflow."""
 
 from backend.app.agents.query_classifier import (
@@ -16,6 +15,14 @@ from backend.app.agents.routing import (
     CLARIFICATION_ROUTE,
 )
 
+from backend.app.agents.relevance_grader import RelevanceGrader
+
+from backend.app.agents.retrieval_node import create_retrieval_node
+
+from backend.app.agents.relevance_grader_node import (
+    create_relevance_grader_node,
+)
+
 __all__ = [
     "QueryClassifier",
     "DOCUMENT_QUERY",
@@ -26,4 +33,7 @@ __all__ = [
     "RETRIEVAL_ROUTE",
     "OUT_OF_SCOPE_ROUTE",
     "CLARIFICATION_ROUTE",
+    "RelevanceGrader",
+    "create_retrieval_node",
+    "create_relevance_grader_node",
 ]
