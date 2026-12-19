@@ -27,6 +27,8 @@ __all__ = [
     "AnswerGenerator",
     "AnswerEvaluator",
     "DocumentSummarizer",
+    "QuizGenerator",
 ]
 
 from backend.app.generation.summarizer import DocumentSummarizer
+from backend.app.generation.quiz_generator import QuizGenerator
