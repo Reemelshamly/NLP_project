@@ -1,5 +1,6 @@
 from backend.app.generation.answer_generator import AnswerGenerator
 """Generation module."""
+from backend.app.generation.answer_evaluator import AnswerEvaluator
 
 from backend.app.generation.prompts import (
     SYSTEM_PROMPT,
@@ -24,5 +25,6 @@ __all__ = [
     "format_citation",
     "extract_source_metadata",
     "AnswerGenerator",
+    "AnswerEvaluator",
 ]
 
