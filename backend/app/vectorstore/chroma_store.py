@@ -47,6 +47,157 @@ class ChromaStore:
             metadata={"hnsw:space": "cosine"}
         )
 
+    def create_notebook(self, notebook_id: str):
+        """
+        Create an isolated collection for a notebook.
+
+        Duplicate notebook IDs are rejected.
+        """
+
+        if not isinstance(notebook_id, str) or not notebook_id.strip():
+            raise ValueError("notebook_id must be a non-empty string")
+
+        collection_name = f"notebook_{notebook_id}"
+
+        existing_collections = {
+            collection.name
+            for collection in self.client.list_collections()
+        }
+
+        if collection_name in existing_collections:
+            raise ValueError(
+                f"Notebook '{notebook_id}' already exists"
+            )
+
+        return self.create_collection(collection_name)
+
+    def get_notebook(self, notebook_id: str):
+        """
+        Retrieve an existing notebook collection.
+        """
+
+        if not isinstance(notebook_id, str) or not notebook_id.strip():
+            raise ValueError("notebook_id must be a non-empty string")
+
+        collection_name = f"notebook_{notebook_id}"
+
+        try:
+            return self.client.get_collection(name=collection_name)
+        except chromadb.errors.NotFoundError as exc:
+            raise ValueError(
+                f"Notebook '{notebook_id}' does not exist"
+            ) from exc
+
+    def list_notebooks(self) -> List[str]:
+        """
+        Return all notebook IDs managed by this store.
+        """
+
+        collections = self.client.list_collections()
+
+        return sorted(
+            collection.name.replace("notebook_", "", 1)
+            for collection in collections
+            if collection.name.startswith("notebook_")
+        )
+
+    def list_documents(self, notebook_id: str) -> List[str]:
+        """
+        Return unique document IDs belonging to a notebook.
+        """
+
+        collection = self.get_notebook(notebook_id)
+
+        results = collection.get(
+            include=["metadatas"]
+        )
+
+        document_ids = {
+            metadata["document_id"]
+            for metadata in results["metadatas"]
+            if metadata and "document_id" in metadata
+        }
+
+        return sorted(document_ids)
+
+    def delete_notebook(self, notebook_id: str) -> None:
+        """
+        Delete a notebook and all its stored chunks.
+        """
+
+        if not isinstance(notebook_id, str) or not notebook_id.strip():
+            raise ValueError("notebook_id must be a non-empty string")
+
+        collection_name = f"notebook_{notebook_id}"
+
+        try:
+            self.client.get_collection(name=collection_name)
+        except chromadb.errors.NotFoundError as exc:
+            raise ValueError(
+                f"Notebook '{notebook_id}' does not exist"
+            ) from exc
+
+        self.client.delete_collection(name=collection_name)
+
+    def add_notebook_chunks(
+        self,
+        notebook_id: str,
+        document_id: str,
+        chunks: List[str],
+        embeddings: Sequence,
+        metadatas: Optional[List[Dict[str, Any]]] = None,
+        ids: Optional[List[str]] = None
+    ) -> List[str]:
+        """
+        Add document chunks to an existing notebook.
+
+        Each chunk receives its document_id in metadata.
+        """
+
+        if not isinstance(document_id, str) or not document_id.strip():
+            raise ValueError("document_id must be a non-empty string")
+
+        # Ensure the notebook already exists.
+        collection = self.get_notebook(notebook_id)
+
+        # Prepare document metadata.
+        if metadatas is None:
+            notebook_metadatas = [
+                {"document_id": document_id}
+                for _ in chunks
+            ]
+        else:
+            if not isinstance(metadatas, list):
+                raise TypeError("metadatas must be a list")
+
+            notebook_metadatas = []
+
+            for metadata in metadatas:
+                if not isinstance(metadata, dict):
+                    raise TypeError("Each metadata record must be a dictionary")
+
+                current_metadata = metadata.copy()
+
+                if (
+                    "document_id" in current_metadata
+                    and current_metadata["document_id"] != document_id
+                ):
+                    raise ValueError(
+                        "Metadata document_id does not match document_id"
+                    )
+
+                current_metadata["document_id"] = document_id
+                notebook_metadatas.append(current_metadata)
+
+        # Reuse Member 1's existing insertion method.
+        return self.add_chunks(
+            collection_name=collection.name,
+            chunks=chunks,
+            embeddings=embeddings,
+            metadatas=notebook_metadatas,
+            ids=ids
+        )
+
     def add_chunks(
         self,
         collection_name: str,
