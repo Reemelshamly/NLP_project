@@ -1,0 +1,332 @@
+[
+    {
+        "name": "Multilingual_MiniLM",
+        "model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+        "dimension": 384,
+        "loading_time_seconds": 5.2156,
+        "average_encoding_time_seconds": 0.1287,
+        "positive_similarity": 0.7541,
+        "negative_similarity": -0.0261,
+        "similarity_gap": 0.7802,
+        "language_metrics": {
+            "English": {
+                "positive_similarity": 0.7203,
+                "negative_similarity": -0.0043,
+                "similarity_gap": 0.7246
+            },
+            "Arabic": {
+                "positive_similarity": 0.7879,
+                "negative_similarity": -0.0479,
+                "similarity_gap": 0.8357
+            }
+        },
+        "embeddings_shape": [
+            16,
+            384
+        ],
+        "pairs_evaluated": 16,
+        "pair_results": [
+            {
+                "language": "English",
+                "label": 1,
+                "similarity": 0.7163
+            },
+            {
+                "language": "English",
+                "label": 1,
+                "similarity": 0.6494
+            },
+            {
+                "language": "English",
+                "label": 1,
+                "similarity": 0.8212
+            },
+            {
+                "language": "English",
+                "label": 1,
+                "similarity": 0.6943
+            },
+            {
+                "language": "English",
+                "label": 0,
+                "similarity": -0.1086
+            },
+            {
+                "language": "English",
+                "label": 0,
+                "similarity": 0.0623
+            },
+            {
+                "language": "English",
+                "label": 0,
+                "similarity": 0.0319
+            },
+            {
+                "language": "English",
+                "label": 0,
+                "similarity": -0.003
+            },
+            {
+                "language": "Arabic",
+                "label": 1,
+                "similarity": 0.7484
+            },
+            {
+                "language": "Arabic",
+                "label": 1,
+                "similarity": 0.738
+            },
+            {
+                "language": "Arabic",
+                "label": 1,
+                "similarity": 0.8567
+            },
+            {
+                "language": "Arabic",
+                "label": 1,
+                "similarity": 0.8084
+            },
+            {
+                "language": "Arabic",
+                "label": 0,
+                "similarity": -0.0908
+            },
+            {
+                "language": "Arabic",
+                "label": 0,
+                "similarity": 0.0103
+            },
+            {
+                "language": "Arabic",
+                "label": 0,
+                "similarity": -0.0046
+            },
+            {
+                "language": "Arabic",
+                "label": 0,
+                "similarity": -0.1063
+            }
+        ],
+        "rank": 1
+    },
+    {
+        "name": "MiniLM",
+        "model": "sentence-transformers/all-MiniLM-L6-v2",
+        "dimension": 384,
+        "loading_time_seconds": 2.8771,
+        "average_encoding_time_seconds": 0.1455,
+        "positive_similarity": 0.7375,
+        "negative_similarity": 0.3973,
+        "similarity_gap": 0.3402,
+        "language_metrics": {
+            "English": {
+                "positive_similarity": 0.6812,
+                "negative_similarity": 0.0837,
+                "similarity_gap": 0.5975
+            },
+            "Arabic": {
+                "positive_similarity": 0.7937,
+                "negative_similarity": 0.711,
+                "similarity_gap": 0.0828
+            }
+        },
+        "embeddings_shape": [
+            16,
+            384
+        ],
+        "pairs_evaluated": 16,
+        "pair_results": [
+            {
+                "language": "English",
+                "label": 1,
+                "similarity": 0.723
+            },
+            {
+                "language": "English",
+                "label": 1,
+                "similarity": 0.65
+            },
+            {
+                "language": "English",
+                "label": 1,
+                "similarity": 0.7161
+            },
+            {
+                "language": "English",
+                "label": 1,
+                "similarity": 0.6359
+            },
+            {
+                "language": "English",
+                "label": 0,
+                "similarity": 0.042
+            },
+            {
+                "language": "English",
+                "label": 0,
+                "similarity": 0.1077
+            },
+            {
+                "language": "English",
+                "label": 0,
+                "similarity": 0.1091
+            },
+            {
+                "language": "English",
+                "label": 0,
+                "similarity": 0.0761
+            },
+            {
+                "language": "Arabic",
+                "label": 1,
+                "similarity": 0.7005
+            },
+            {
+                "language": "Arabic",
+                "label": 1,
+                "similarity": 0.8108
+            },
+            {
+                "language": "Arabic",
+                "label": 1,
+                "similarity": 0.8594
+            },
+            {
+                "language": "Arabic",
+                "label": 1,
+                "similarity": 0.8043
+            },
+            {
+                "language": "Arabic",
+                "label": 0,
+                "similarity": 0.7472
+            },
+            {
+                "language": "Arabic",
+                "label": 0,
+                "similarity": 0.7845
+            },
+            {
+                "language": "Arabic",
+                "label": 0,
+                "similarity": 0.6051
+            },
+            {
+                "language": "Arabic",
+                "label": 0,
+                "similarity": 0.707
+            }
+        ],
+        "rank": 2
+    },
+    {
+        "name": "Multilingual_E5",
+        "model": "intfloat/multilingual-e5-small",
+        "dimension": 384,
+        "loading_time_seconds": 7.9368,
+        "average_encoding_time_seconds": 0.1416,
+        "positive_similarity": 0.8696,
+        "negative_similarity": 0.7463,
+        "similarity_gap": 0.1233,
+        "language_metrics": {
+            "English": {
+                "positive_similarity": 0.8429,
+                "negative_similarity": 0.696,
+                "similarity_gap": 0.147
+            },
+            "Arabic": {
+                "positive_similarity": 0.8962,
+                "negative_similarity": 0.7965,
+                "similarity_gap": 0.0997
+            }
+        },
+        "embeddings_shape": [
+            16,
+            384
+        ],
+        "pairs_evaluated": 16,
+        "pair_results": [
+            {
+                "language": "English",
+                "label": 1,
+                "similarity": 0.8589
+            },
+            {
+                "language": "English",
+                "label": 1,
+                "similarity": 0.8241
+            },
+            {
+                "language": "English",
+                "label": 1,
+                "similarity": 0.8566
+            },
+            {
+                "language": "English",
+                "label": 1,
+                "similarity": 0.832
+            },
+            {
+                "language": "English",
+                "label": 0,
+                "similarity": 0.6756
+            },
+            {
+                "language": "English",
+                "label": 0,
+                "similarity": 0.6795
+            },
+            {
+                "language": "English",
+                "label": 0,
+                "similarity": 0.7347
+            },
+            {
+                "language": "English",
+                "label": 0,
+                "similarity": 0.694
+            },
+            {
+                "language": "Arabic",
+                "label": 1,
+                "similarity": 0.8838
+            },
+            {
+                "language": "Arabic",
+                "label": 1,
+                "similarity": 0.8892
+            },
+            {
+                "language": "Arabic",
+                "label": 1,
+                "similarity": 0.9044
+            },
+            {
+                "language": "Arabic",
+                "label": 1,
+                "similarity": 0.9076
+            },
+            {
+                "language": "Arabic",
+                "label": 0,
+                "similarity": 0.7997
+            },
+            {
+                "language": "Arabic",
+                "label": 0,
+                "similarity": 0.7672
+            },
+            {
+                "language": "Arabic",
+                "label": 0,
+                "similarity": 0.8025
+            },
+            {
+                "language": "Arabic",
+                "label": 0,
+                "similarity": 0.8168
+            }
+        ],
+        "rank": 3
+    }
+]

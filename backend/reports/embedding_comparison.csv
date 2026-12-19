@@ -1,0 +1,4 @@
+﻿rank,name,model,dimension,loading_time_seconds,average_encoding_time_seconds,positive_similarity,negative_similarity,similarity_gap,english_similarity_gap,arabic_similarity_gap
+1,Multilingual_MiniLM,sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2,384,5.2156,0.1287,0.7541,-0.0261,0.7802,0.7246,0.8357
+2,MiniLM,sentence-transformers/all-MiniLM-L6-v2,384,2.8771,0.1455,0.7375,0.3973,0.3402,0.5975,0.0828
+3,Multilingual_E5,intfloat/multilingual-e5-small,384,7.9368,0.1416,0.8696,0.7463,0.1233,0.147,0.0997
