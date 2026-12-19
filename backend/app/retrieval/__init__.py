@@ -1,4 +1,10 @@
+
 from .retriever import Retriever
 from .reranker import Reranker
+from .bm25_retriever import BM25Retriever
 
-__all__ = ["Retriever", "Reranker"]
+__all__ = [
+    "Retriever",
+    "Reranker",
+    "BM25Retriever"
+]

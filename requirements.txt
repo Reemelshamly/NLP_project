@@ -11,3 +11,4 @@ jupyter
 pytest
 python-pptx
 sentence-transformers
+rank-bm25
