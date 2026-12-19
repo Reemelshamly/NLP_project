@@ -2,45 +2,45 @@
     {
         "dimension": 384,
         "method": "Original embeddings",
-        "positive_similarity": 0.6725881546735764,
-        "negative_similarity": 0.027803180972114205,
-        "similarity_gap": 0.6447849737014621,
+        "positive_similarity": 0.672588162124157,
+        "negative_similarity": 0.027803201461210847,
+        "similarity_gap": 0.6447849606629461,
         "bytes_per_vector_float32": 1536,
         "storage_reduction_percent": 0.0,
-        "loading_time_seconds": 4.139964800000598,
-        "encoding_time_seconds": 4.304770200000348
+        "loading_time_seconds": 4.7001829000000726,
+        "encoding_time_seconds": 0.8655782000005274
     },
     {
         "dimension": 256,
         "method": "PCA",
-        "positive_similarity": 0.8026342839002609,
-        "negative_similarity": 0.451013945043087,
-        "similarity_gap": 0.3516203388571739,
+        "positive_similarity": 0.8026342540979385,
+        "negative_similarity": 0.4510139748454094,
+        "similarity_gap": 0.35162027925252914,
         "bytes_per_vector_float32": 1024,
         "storage_reduction_percent": 33.333333333333336,
-        "loading_time_seconds": 4.139964800000598,
-        "encoding_time_seconds": 4.304770200000348
+        "loading_time_seconds": 4.7001829000000726,
+        "encoding_time_seconds": 0.8655782000005274
     },
     {
         "dimension": 128,
         "method": "PCA",
         "positive_similarity": 0.8028002753853798,
-        "negative_similarity": 0.4510515555739403,
-        "similarity_gap": 0.3517487198114395,
+        "negative_similarity": 0.4510517045855522,
+        "similarity_gap": 0.3517485707998276,
         "bytes_per_vector_float32": 512,
         "storage_reduction_percent": 66.66666666666667,
-        "loading_time_seconds": 4.139964800000598,
-        "encoding_time_seconds": 4.304770200000348
+        "loading_time_seconds": 4.7001829000000726,
+        "encoding_time_seconds": 0.8655782000005274
     },
     {
         "dimension": 64,
         "method": "PCA",
-        "positive_similarity": 0.8109989687800407,
-        "negative_similarity": 0.4524262882769108,
-        "similarity_gap": 0.35857268050312996,
+        "positive_similarity": 0.8109988570213318,
+        "negative_similarity": 0.45242633670568466,
+        "similarity_gap": 0.3585725203156471,
         "bytes_per_vector_float32": 256,
         "storage_reduction_percent": 83.33333333333334,
-        "loading_time_seconds": 4.139964800000598,
-        "encoding_time_seconds": 4.304770200000348
+        "loading_time_seconds": 4.7001829000000726,
+        "encoding_time_seconds": 0.8655782000005274
     }
 ]

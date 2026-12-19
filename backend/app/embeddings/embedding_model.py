@@ -7,10 +7,9 @@ from sentence_transformers import SentenceTransformer
 
 class EmbeddingModel:
     """
-    Generate numerical embeddings for text chunks.
+    Generate normalized numerical embeddings for text chunks.
 
-    Model: all-MiniLM-L6-v2
-    Embedding dimension: 384
+    Supports standard SentenceTransformer models and multilingual E5 models.
     """
 
     def __init__(
@@ -21,29 +20,52 @@ class EmbeddingModel:
         if not isinstance(model_name, str) or not model_name.strip():
             raise ValueError("model_name must be a non-empty string")
 
-        self.model = model if model is not None else SentenceTransformer(model_name)
+        self.model_name = model_name
+        self.is_e5 = "e5" in model_name.lower()
+
+        self.model = (
+            model if model is not None
+            else SentenceTransformer(model_name)
+        )
 
         self.embedding_dimension = self.model.get_embedding_dimension()
 
     def generate_embeddings(
         self,
-        chunks: List[str]
+        chunks: List[str],
+        input_type: str = "passage"
     ) -> np.ndarray:
         """
-        Generate one embedding vector for each text chunk.
+        Generate one normalized embedding per text chunk.
+
+        E5 models require:
+        - 'query: ' for search queries
+        - 'passage: ' for documents or chunks
         """
 
         if not isinstance(chunks, list):
             raise TypeError("chunks must be a list")
 
+        if input_type not in ("query", "passage"):
+            raise ValueError("input_type must be 'query' or 'passage'")
+
         if not chunks:
-            return np.empty((0, self.embedding_dimension), dtype=np.float32)
+            return np.empty(
+                (0, self.embedding_dimension),
+                dtype=np.float32
+            )
 
         if not all(isinstance(chunk, str) for chunk in chunks):
             raise TypeError("All chunks must be strings")
 
         if not all(chunk.strip() for chunk in chunks):
-            raise ValueError("Chunks cannot contain empty or whitespace-only strings")
+            raise ValueError(
+                "Chunks cannot contain empty or whitespace-only strings"
+            )
+
+        if self.is_e5:
+            prefix = f"{input_type}: "
+            chunks = [prefix + chunk for chunk in chunks]
 
         embeddings = self.model.encode(
             chunks,

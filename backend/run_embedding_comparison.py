@@ -18,111 +18,142 @@ MODELS = {
 # label = 1: semantically related
 # label = 0: semantically unrelated
 # Includes English and Arabic examples.
+
 PAIRS = [
     # English positive pairs
     (
         "Artificial intelligence helps computers learn.",
         "Machine learning allows computers to learn from data.",
-        1,
-        "English",
+        1, "English",
     ),
     (
         "Natural language processing analyzes human language.",
         "NLP enables computers to understand human language.",
-        1,
-        "English",
+        1, "English",
     ),
     (
         "The weather is sunny today.",
         "It is a beautiful day with sunshine.",
-        1,
-        "English",
+        1, "English",
     ),
     (
         "A doctor treats patients in a hospital.",
         "Medical professionals provide healthcare to sick people.",
-        1,
-        "English",
+        1, "English",
     ),
 
     # English negative pairs
     (
         "Artificial intelligence is transforming technology.",
         "I enjoy eating pizza for dinner.",
-        0,
-        "English",
+        0, "English",
     ),
     (
         "Machine learning is useful in healthcare.",
         "The football team won the championship.",
-        0,
-        "English",
+        0, "English",
     ),
     (
         "Natural language processing works with text.",
         "A car engine converts fuel into motion.",
-        0,
-        "English",
+        0, "English",
     ),
     (
         "The doctor examined the patient.",
         "The airplane flew above the clouds.",
-        0,
-        "English",
+        0, "English",
     ),
 
     # Arabic positive pairs
     (
         "الذكاء الاصطناعي يساعد أجهزة الكمبيوتر على التعلم.",
-        "يسمح تعلم الآلة للحواسيب بالتعلم من البيانات.",
-        1,
-        "Arabic",
+        "تستطيع أنظمة التعلم الآلي التعلم من البيانات.",
+        1, "Arabic",
     ),
     (
-        "معالجة اللغة الطبيعية تساعد الحاسوب على فهم النصوص.",
-        "تُمكّن تقنيات معالجة اللغات الطبيعية الأجهزة من تحليل اللغة البشرية.",
-        1,
-        "Arabic",
+        "معالجة اللغة الطبيعية تحلل اللغة البشرية.",
+        "تساعد تقنيات معالجة اللغات الحاسوبية على فهم النصوص.",
+        1, "Arabic",
     ),
     (
         "الطقس مشمس اليوم.",
         "الشمس ساطعة والجو جميل اليوم.",
-        1,
-        "Arabic",
+        1, "Arabic",
     ),
     (
         "يعالج الطبيب المرضى في المستشفى.",
         "يقدم الأطباء الرعاية الصحية للأشخاص المرضى.",
-        1,
-        "Arabic",
+        1, "Arabic",
     ),
 
     # Arabic negative pairs
     (
         "الذكاء الاصطناعي يطور التكنولوجيا.",
         "أحب تناول البيتزا في المساء.",
-        0,
-        "Arabic",
+        0, "Arabic",
     ),
     (
-        "تعلم الآلة مفيد في المجال الطبي.",
+        "التعلم الآلي مفيد في المجال الطبي.",
         "فاز فريق كرة القدم بالبطولة.",
-        0,
-        "Arabic",
+        0, "Arabic",
     ),
     (
         "معالجة اللغة الطبيعية تتعامل مع النصوص.",
         "محرك السيارة يحول الوقود إلى حركة.",
-        0,
-        "Arabic",
+        0, "Arabic",
     ),
     (
         "ذهب الطالب إلى المدرسة.",
-        "تسبح الأسماك في أعماق البحر.",
-        0,
-        "Arabic",
+        "تسبح الأسماك في أعماق البحار.",
+        0, "Arabic",
     ),
+
+    # Cross-language positive pairs
+    (
+        "Artificial intelligence helps computers learn.",
+        "الذكاء الاصطناعي يساعد أجهزة الكمبيوتر على التعلم.",
+        1, "Cross-language",
+    ),
+    (
+        "The weather is sunny today.",
+        "الطقس مشمس اليوم.",
+        1, "Cross-language",
+    ),
+    (
+        "A doctor treats patients in a hospital.",
+        "يعالج الطبيب المرضى في المستشفى.",
+        1, "Cross-language",
+    ),
+    (
+        "Natural language processing analyzes human language.",
+        "معالجة اللغة الطبيعية تحلل اللغة البشرية.",
+        1, "Cross-language",
+    ),
+
+    # Cross-language negative pairs
+    (
+        "Artificial intelligence helps computers learn.",
+        "أحب تناول البيتزا في المساء.",
+        0, "Cross-language",
+    ),
+    (
+        "The weather is sunny today.",
+        "فاز فريق كرة القدم بالبطولة.",
+        0, "Cross-language",
+    ),
+    (
+        "A doctor treats patients in a hospital.",
+        "تسبح الأسماك في أعماق البحار.",
+        0, "Cross-language",
+    ),
+    (
+        "Natural language processing analyzes human language.",
+        "محرك السيارة يحول الوقود إلى حركة.",
+        0, "Cross-language",
+    ),
+
 ]
+
 
 
 def cosine_similarity(a, b):
@@ -184,8 +215,9 @@ def evaluate_model(model_name, model_path):
     negative_scores = []
 
     language_results = {
-        "English": {"positive": [], "negative": []},
-        "Arabic": {"positive": [], "negative": []},
+    "English": {"positive": [], "negative": []},
+    "Arabic": {"positive": [], "negative": []},
+    "Cross-language": {"positive": [], "negative": []},
     }
 
     pair_results = []
@@ -301,6 +333,7 @@ def main():
             "similarity_gap",
             "english_similarity_gap",
             "arabic_similarity_gap",
+            "cross_language_similarity_gap",
         ]
 
         writer = csv.DictWriter(file, fieldnames=fieldnames)
@@ -324,6 +357,9 @@ def main():
                 ),
                 "arabic_similarity_gap": (
                     result["language_metrics"]["Arabic"]["similarity_gap"]
+                ),
+                "cross_language_similarity_gap": (
+                    result["language_metrics"]["Cross-language"]["similarity_gap"]
                 ),
             })
 

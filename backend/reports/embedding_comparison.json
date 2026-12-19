@@ -3,11 +3,11 @@
         "name": "Multilingual_MiniLM",
         "model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
         "dimension": 384,
-        "loading_time_seconds": 5.2156,
-        "average_encoding_time_seconds": 0.1287,
-        "positive_similarity": 0.7541,
-        "negative_similarity": -0.0261,
-        "similarity_gap": 0.7802,
+        "loading_time_seconds": 113.9034,
+        "average_encoding_time_seconds": 0.0302,
+        "positive_similarity": 0.8041,
+        "negative_similarity": -0.011,
+        "similarity_gap": 0.8151,
         "language_metrics": {
             "English": {
                 "positive_similarity": 0.7203,
@@ -15,16 +15,21 @@
                 "similarity_gap": 0.7246
             },
             "Arabic": {
-                "positive_similarity": 0.7879,
-                "negative_similarity": -0.0479,
-                "similarity_gap": 0.8357
+                "positive_similarity": 0.7414,
+                "negative_similarity": -0.0452,
+                "similarity_gap": 0.7865
+            },
+            "Cross-language": {
+                "positive_similarity": 0.9507,
+                "negative_similarity": 0.0166,
+                "similarity_gap": 0.9341
             }
         },
         "embeddings_shape": [
-            16,
+            24,
             384
         ],
-        "pairs_evaluated": 16,
+        "pairs_evaluated": 24,
         "pair_results": [
             {
                 "language": "English",
@@ -69,12 +74,12 @@
             {
                 "language": "Arabic",
                 "label": 1,
-                "similarity": 0.7484
+                "similarity": 0.7225
             },
             {
                 "language": "Arabic",
                 "label": 1,
-                "similarity": 0.738
+                "similarity": 0.5778
             },
             {
                 "language": "Arabic",
@@ -94,7 +99,7 @@
             {
                 "language": "Arabic",
                 "label": 0,
-                "similarity": 0.0103
+                "similarity": 0.0177
             },
             {
                 "language": "Arabic",
@@ -104,7 +109,47 @@
             {
                 "language": "Arabic",
                 "label": 0,
-                "similarity": -0.1063
+                "similarity": -0.103
+            },
+            {
+                "language": "Cross-language",
+                "label": 1,
+                "similarity": 0.9492
+            },
+            {
+                "language": "Cross-language",
+                "label": 1,
+                "similarity": 0.9835
+            },
+            {
+                "language": "Cross-language",
+                "label": 1,
+                "similarity": 0.9791
+            },
+            {
+                "language": "Cross-language",
+                "label": 1,
+                "similarity": 0.891
+            },
+            {
+                "language": "Cross-language",
+                "label": 0,
+                "similarity": 0.0119
+            },
+            {
+                "language": "Cross-language",
+                "label": 0,
+                "similarity": 0.0839
+            },
+            {
+                "language": "Cross-language",
+                "label": 0,
+                "similarity": -0.0074
+            },
+            {
+                "language": "Cross-language",
+                "label": 0,
+                "similarity": -0.022
             }
         ],
         "rank": 1
@@ -113,11 +158,11 @@
         "name": "MiniLM",
         "model": "sentence-transformers/all-MiniLM-L6-v2",
         "dimension": 384,
-        "loading_time_seconds": 2.8771,
-        "average_encoding_time_seconds": 0.1455,
-        "positive_similarity": 0.7375,
-        "negative_similarity": 0.3973,
-        "similarity_gap": 0.3402,
+        "loading_time_seconds": 4.1962,
+        "average_encoding_time_seconds": 0.0386,
+        "positive_similarity": 0.5114,
+        "negative_similarity": 0.2813,
+        "similarity_gap": 0.2301,
         "language_metrics": {
             "English": {
                 "positive_similarity": 0.6812,
@@ -125,16 +170,21 @@
                 "similarity_gap": 0.5975
             },
             "Arabic": {
-                "positive_similarity": 0.7937,
-                "negative_similarity": 0.711,
-                "similarity_gap": 0.0828
+                "positive_similarity": 0.8039,
+                "negative_similarity": 0.7053,
+                "similarity_gap": 0.0986
+            },
+            "Cross-language": {
+                "positive_similarity": 0.049,
+                "negative_similarity": 0.0548,
+                "similarity_gap": -0.0059
             }
         },
         "embeddings_shape": [
-            16,
+            24,
             384
         ],
-        "pairs_evaluated": 16,
+        "pairs_evaluated": 24,
         "pair_results": [
             {
                 "language": "English",
@@ -179,12 +229,12 @@
             {
                 "language": "Arabic",
                 "label": 1,
-                "similarity": 0.7005
+                "similarity": 0.7024
             },
             {
                 "language": "Arabic",
                 "label": 1,
-                "similarity": 0.8108
+                "similarity": 0.8495
             },
             {
                 "language": "Arabic",
@@ -204,7 +254,7 @@
             {
                 "language": "Arabic",
                 "label": 0,
-                "similarity": 0.7845
+                "similarity": 0.7658
             },
             {
                 "language": "Arabic",
@@ -214,7 +264,47 @@
             {
                 "language": "Arabic",
                 "label": 0,
-                "similarity": 0.707
+                "similarity": 0.703
+            },
+            {
+                "language": "Cross-language",
+                "label": 1,
+                "similarity": 0.0725
+            },
+            {
+                "language": "Cross-language",
+                "label": 1,
+                "similarity": 0.0679
+            },
+            {
+                "language": "Cross-language",
+                "label": 1,
+                "similarity": 0.025
+            },
+            {
+                "language": "Cross-language",
+                "label": 1,
+                "similarity": 0.0305
+            },
+            {
+                "language": "Cross-language",
+                "label": 0,
+                "similarity": 0.06
+            },
+            {
+                "language": "Cross-language",
+                "label": 0,
+                "similarity": 0.0602
+            },
+            {
+                "language": "Cross-language",
+                "label": 0,
+                "similarity": 0.0467
+            },
+            {
+                "language": "Cross-language",
+                "label": 0,
+                "similarity": 0.0524
             }
         ],
         "rank": 2
@@ -223,11 +313,11 @@
         "name": "Multilingual_E5",
         "model": "intfloat/multilingual-e5-small",
         "dimension": 384,
-        "loading_time_seconds": 7.9368,
-        "average_encoding_time_seconds": 0.1416,
-        "positive_similarity": 0.8696,
-        "negative_similarity": 0.7463,
-        "similarity_gap": 0.1233,
+        "loading_time_seconds": 97.2009,
+        "average_encoding_time_seconds": 0.0299,
+        "positive_similarity": 0.8673,
+        "negative_similarity": 0.7364,
+        "similarity_gap": 0.1308,
         "language_metrics": {
             "English": {
                 "positive_similarity": 0.8429,
@@ -235,16 +325,21 @@
                 "similarity_gap": 0.147
             },
             "Arabic": {
-                "positive_similarity": 0.8962,
-                "negative_similarity": 0.7965,
-                "similarity_gap": 0.0997
+                "positive_similarity": 0.894,
+                "negative_similarity": 0.7949,
+                "similarity_gap": 0.0991
+            },
+            "Cross-language": {
+                "positive_similarity": 0.8649,
+                "negative_similarity": 0.7184,
+                "similarity_gap": 0.1465
             }
         },
         "embeddings_shape": [
-            16,
+            24,
             384
         ],
-        "pairs_evaluated": 16,
+        "pairs_evaluated": 24,
         "pair_results": [
             {
                 "language": "English",
@@ -289,12 +384,12 @@
             {
                 "language": "Arabic",
                 "label": 1,
-                "similarity": 0.8838
+                "similarity": 0.8914
             },
             {
                 "language": "Arabic",
                 "label": 1,
-                "similarity": 0.8892
+                "similarity": 0.8727
             },
             {
                 "language": "Arabic",
@@ -314,7 +409,7 @@
             {
                 "language": "Arabic",
                 "label": 0,
-                "similarity": 0.7672
+                "similarity": 0.7629
             },
             {
                 "language": "Arabic",
@@ -324,7 +419,47 @@
             {
                 "language": "Arabic",
                 "label": 0,
-                "similarity": 0.8168
+                "similarity": 0.8146
+            },
+            {
+                "language": "Cross-language",
+                "label": 1,
+                "similarity": 0.8624
+            },
+            {
+                "language": "Cross-language",
+                "label": 1,
+                "similarity": 0.8801
+            },
+            {
+                "language": "Cross-language",
+                "label": 1,
+                "similarity": 0.8626
+            },
+            {
+                "language": "Cross-language",
+                "label": 1,
+                "similarity": 0.8543
+            },
+            {
+                "language": "Cross-language",
+                "label": 0,
+                "similarity": 0.7215
+            },
+            {
+                "language": "Cross-language",
+                "label": 0,
+                "similarity": 0.7347
+            },
+            {
+                "language": "Cross-language",
+                "label": 0,
+                "similarity": 0.6968
+            },
+            {
+                "language": "Cross-language",
+                "label": 0,
+                "similarity": 0.7205
             }
         ],
         "rank": 3

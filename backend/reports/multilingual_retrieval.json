@@ -1,0 +1,134 @@
+{
+    "model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "evaluation": "Cross-language document retrieval",
+    "metrics": [
+        {
+            "direction": "English-to-Arabic",
+            "queries": 6,
+            "documents": 9,
+            "recall_at_1": 1.0,
+            "recall_at_3": 1.0,
+            "mrr": 1.0,
+            "average_correct_rank": 1.0
+        },
+        {
+            "direction": "Arabic-to-English",
+            "queries": 6,
+            "documents": 9,
+            "recall_at_1": 1.0,
+            "recall_at_3": 1.0,
+            "mrr": 1.0,
+            "average_correct_rank": 1.0
+        }
+    ],
+    "results": [
+        {
+            "direction": "English-to-Arabic",
+            "query": "Artificial intelligence helps computers learn.",
+            "expected_document": "الذكاء الاصطناعي يساعد أجهزة الكمبيوتر على التعلم.",
+            "top_document": "الذكاء الاصطناعي يساعد أجهزة الكمبيوتر على التعلم.",
+            "correct_rank": 1,
+            "top_similarity": 0.9491603374481201,
+            "correct_document_retrieved_first": true
+        },
+        {
+            "direction": "English-to-Arabic",
+            "query": "The weather is sunny today.",
+            "expected_document": "الطقس مشمس اليوم.",
+            "top_document": "الطقس مشمس اليوم.",
+            "correct_rank": 1,
+            "top_similarity": 0.983511745929718,
+            "correct_document_retrieved_first": true
+        },
+        {
+            "direction": "English-to-Arabic",
+            "query": "A doctor treats patients in a hospital.",
+            "expected_document": "يعالج الطبيب المرضى في المستشفى.",
+            "top_document": "يعالج الطبيب المرضى في المستشفى.",
+            "correct_rank": 1,
+            "top_similarity": 0.9790956377983093,
+            "correct_document_retrieved_first": true
+        },
+        {
+            "direction": "English-to-Arabic",
+            "query": "Natural language processing analyzes human language.",
+            "expected_document": "معالجة اللغة الطبيعية تحلل اللغة البشرية.",
+            "top_document": "معالجة اللغة الطبيعية تحلل اللغة البشرية.",
+            "correct_rank": 1,
+            "top_similarity": 0.8910269141197205,
+            "correct_document_retrieved_first": true
+        },
+        {
+            "direction": "English-to-Arabic",
+            "query": "Students study mathematics at school.",
+            "expected_document": "يدرس الطلاب الرياضيات في المدرسة.",
+            "top_document": "يدرس الطلاب الرياضيات في المدرسة.",
+            "correct_rank": 1,
+            "top_similarity": 0.9872393608093262,
+            "correct_document_retrieved_first": true
+        },
+        {
+            "direction": "English-to-Arabic",
+            "query": "Water is essential for human life.",
+            "expected_document": "الماء ضروري لحياة الإنسان.",
+            "top_document": "الماء ضروري لحياة الإنسان.",
+            "correct_rank": 1,
+            "top_similarity": 0.9819326400756836,
+            "correct_document_retrieved_first": true
+        },
+        {
+            "direction": "Arabic-to-English",
+            "query": "الذكاء الاصطناعي يساعد أجهزة الكمبيوتر على التعلم.",
+            "expected_document": "Artificial intelligence helps computers learn.",
+            "top_document": "Artificial intelligence helps computers learn.",
+            "correct_rank": 1,
+            "top_similarity": 0.9491605162620544,
+            "correct_document_retrieved_first": true
+        },
+        {
+            "direction": "Arabic-to-English",
+            "query": "الطقس مشمس اليوم.",
+            "expected_document": "The weather is sunny today.",
+            "top_document": "The weather is sunny today.",
+            "correct_rank": 1,
+            "top_similarity": 0.9835116863250732,
+            "correct_document_retrieved_first": true
+        },
+        {
+            "direction": "Arabic-to-English",
+            "query": "يعالج الطبيب المرضى في المستشفى.",
+            "expected_document": "A doctor treats patients in a hospital.",
+            "top_document": "A doctor treats patients in a hospital.",
+            "correct_rank": 1,
+            "top_similarity": 0.9790956974029541,
+            "correct_document_retrieved_first": true
+        },
+        {
+            "direction": "Arabic-to-English",
+            "query": "معالجة اللغة الطبيعية تحلل اللغة البشرية.",
+            "expected_document": "Natural language processing analyzes human language.",
+            "top_document": "Natural language processing analyzes human language.",
+            "correct_rank": 1,
+            "top_similarity": 0.8910267353057861,
+            "correct_document_retrieved_first": true
+        },
+        {
+            "direction": "Arabic-to-English",
+            "query": "يدرس الطلاب الرياضيات في المدرسة.",
+            "expected_document": "Students study mathematics at school.",
+            "top_document": "Students study mathematics at school.",
+            "correct_rank": 1,
+            "top_similarity": 0.9872393608093262,
+            "correct_document_retrieved_first": true
+        },
+        {
+            "direction": "Arabic-to-English",
+            "query": "الماء ضروري لحياة الإنسان.",
+            "expected_document": "Water is essential for human life.",
+            "top_document": "Water is essential for human life.",
+            "correct_rank": 1,
+            "top_similarity": 0.9819325804710388,
+            "correct_document_retrieved_first": true
+        }
+    ]
+}

@@ -1,0 +1,13 @@
+direction,query,expected_document,top_document,correct_rank,top_similarity,correct_document_retrieved_first
+English-to-Arabic,Artificial intelligence helps computers learn.,الذكاء الاصطناعي يساعد أجهزة الكمبيوتر على التعلم.,الذكاء الاصطناعي يساعد أجهزة الكمبيوتر على التعلم.,1,0.9491603374481201,True
+English-to-Arabic,The weather is sunny today.,الطقس مشمس اليوم.,الطقس مشمس اليوم.,1,0.983511745929718,True
+English-to-Arabic,A doctor treats patients in a hospital.,يعالج الطبيب المرضى في المستشفى.,يعالج الطبيب المرضى في المستشفى.,1,0.9790956377983093,True
+English-to-Arabic,Natural language processing analyzes human language.,معالجة اللغة الطبيعية تحلل اللغة البشرية.,معالجة اللغة الطبيعية تحلل اللغة البشرية.,1,0.8910269141197205,True
+English-to-Arabic,Students study mathematics at school.,يدرس الطلاب الرياضيات في المدرسة.,يدرس الطلاب الرياضيات في المدرسة.,1,0.9872393608093262,True
+English-to-Arabic,Water is essential for human life.,الماء ضروري لحياة الإنسان.,الماء ضروري لحياة الإنسان.,1,0.9819326400756836,True
+Arabic-to-English,الذكاء الاصطناعي يساعد أجهزة الكمبيوتر على التعلم.,Artificial intelligence helps computers learn.,Artificial intelligence helps computers learn.,1,0.9491605162620544,True
+Arabic-to-English,الطقس مشمس اليوم.,The weather is sunny today.,The weather is sunny today.,1,0.9835116863250732,True
+Arabic-to-English,يعالج الطبيب المرضى في المستشفى.,A doctor treats patients in a hospital.,A doctor treats patients in a hospital.,1,0.9790956974029541,True
+Arabic-to-English,معالجة اللغة الطبيعية تحلل اللغة البشرية.,Natural language processing analyzes human language.,Natural language processing analyzes human language.,1,0.8910267353057861,True
+Arabic-to-English,يدرس الطلاب الرياضيات في المدرسة.,Students study mathematics at school.,Students study mathematics at school.,1,0.9872393608093262,True
+Arabic-to-English,الماء ضروري لحياة الإنسان.,Water is essential for human life.,Water is essential for human life.,1,0.9819325804710388,True
