@@ -23,6 +23,12 @@ from backend.app.agents.relevance_grader_node import (
     create_relevance_grader_node,
 )
 
+from backend.app.agents.query_rewriter import QueryRewriter
+
+from backend.app.agents.query_rewriter_node import (
+    create_query_rewriter_node,
+)
+
 __all__ = [
     "QueryClassifier",
     "DOCUMENT_QUERY",
@@ -36,4 +42,6 @@ __all__ = [
     "RelevanceGrader",
     "create_retrieval_node",
     "create_relevance_grader_node",
+    "QueryRewriter",
+    "create_query_rewriter_node",
 ]
