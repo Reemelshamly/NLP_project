@@ -1,4 +1,4 @@
-
+from backend.app.generation.answer_generator import AnswerGenerator
 """Generation module."""
 
 from backend.app.generation.prompts import (
@@ -14,6 +14,7 @@ from backend.app.generation.context_formatter import (
     extract_source_metadata,
 )
 
+
 __all__ = [
     "SYSTEM_PROMPT",
     "USER_PROMPT_TEMPLATE",
@@ -22,4 +23,6 @@ __all__ = [
     "format_context",
     "format_citation",
     "extract_source_metadata",
+    "AnswerGenerator",
 ]
+
