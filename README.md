@@ -1,635 +1,349 @@
-# Contexta: Student Learning Assistant
-
-**Contexta** is an AI-powered student learning assistant for university students. Students can organize lecture notes, textbook excerpts, and other course materials into notebooks, then ask grounded questions, create lecture summaries, generate multiple-choice or true/false quizzes, and make flashcards using Retrieval-Augmented Generation (RAG) and agentic workflows.
-
-The ingestion pipeline uses LangChain's text-splitting utilities, while
-**LangGraph** provides stateful agent orchestration, conditional routing,
-retrieval evaluation, and iterative answer refinement.
-
-## Project domain
-
-The project focuses on **Student Learning and Academic Assistance**. Its target
-users are university students revising their own course materials. The assistant
-is designed to explain concepts clearly while grounding answers and study
-outputs in documents uploaded by the student.
-
----
-
-# 1. Project Objectives
-
-Contexta aims to:
-
-- Allow users to create and manage multiple knowledge notebooks.
-- Support uploading different document formats, including PDF, PPTX, and TXT.
-- Extract, process, and organize document content.
-- Implement efficient document chunking and embedding strategies.
-- Store and retrieve document representations using a vector database.
-- Combine semantic and keyword-based retrieval.
-- Improve retrieval quality through reranking.
-- Generate accurate, context-grounded answers with citations.
-- Implement an agentic workflow using LangGraph.
-- Evaluate retrieval and generation quality.
-- Generate lecture summaries, multiple-choice and true/false quizzes,
-  flashcards, and comparisons across course documents.
-- Support human approval before saving generated notes.
-
-# 2. Main Technologies
-
-| Component | Proposed Technology |
-|---|---|
-| Programming Language | Python |
-| RAG Framework | LangChain |
-| Agent Orchestration | LangGraph |
-| Embedding Models | Sentence Transformers |
-| Vector Database | ChromaDB |
-| Keyword Retrieval | BM25 |
-| Semantic Retrieval | Dense Vector Search |
-| Hybrid Retrieval | Dense + BM25 |
-| Reranking | Cross-Encoder |
-| Language Model | API-based LLM |
-| Backend | Modular Python application |
-| Frontend | Streamlit UI integrated with the backend |
-| Version Control | Git and GitHub |
-| Experimentation | Jupyter Notebook |
-
-Technologies may be changed following experiments and team agreement.
-
-# 3. System Architecture
-
-Contexta will be developed through the following pipeline:
-
-1. **Notebook Management:** Create separate knowledge spaces for different topics and projects.
-2. **Document Ingestion:** Upload and extract content from supported documents.
-3. **Text Processing:** Clean and normalize extracted content.
-4. **Chunking:** Divide documents into meaningful text segments.
-5. **Embedding Generation:** Convert chunks into vector representations.
-6. **Vector Storage:** Store embeddings and document metadata.
-7. **Retrieval:** Retrieve relevant content using dense and sparse search.
-8. **Reranking:** Reorder retrieved results based on relevance.
-9. **Generation:** Generate grounded responses using retrieved context.
-10. **Agentic Workflow:** Use LangGraph to coordinate retrieval, evaluation, rewriting, and generation.
-11. **Evaluation:** Measure retrieval quality, answer quality, and faithfulness.
-12. **Additional Features:** Generate summaries, multiple-choice and true/false
-    quizzes, flashcards, comparisons, and saved notes.
-
-# 4. Team Structure and Responsibilities
-
-The project consists of four members. All members are expected to contribute to every major stage of the system.
-
-The division is based on individual technical contributions within shared tasks rather than assigning each member an isolated system component.
-
-## 4.1 Team Members
-
-| Member | Primary Responsibility |
-|---|---|
-| Member 1 | Document processing and dense retrieval |
-| Member 2 | Chunking, embedding experiments, and BM25 |
-| Member 3 | Embedding evaluation, hybrid retrieval, and agent grading |
-| Member 4 | Metadata, reranking, generation, and answer evaluation |
-
-These are primary ownership areas, not exclusive responsibilities.
-
-## 4.2 Detailed Task Distribution
-
-### Stage 1: Document Ingestion
-
-**Objective:** Extract usable text and metadata from different document formats.
-
-| Member | Assigned Task | Expected Deliverable |
-|---|---|---|
-| Member 1 | PDF text extraction | PDF loader implementation |
-| Member 2 | PPTX text extraction | Presentation loader implementation |
-| Member 3 | TXT extraction and text normalization | Text processing module |
-| Member 4 | Metadata extraction and page preservation | Metadata management module |
-
-**Shared responsibilities:**
-- Test extraction on different documents.
-- Compare extracted content with original documents.
-- Identify missing text, encoding issues, and extraction errors.
-- Integrate all loaders into a unified ingestion pipeline.
-
-**Must be completed before:** Chunking experiments can be performed on extracted text. Full ingestion integration is required before the complete chunking pipeline is finalized.
-
-### Stage 2: Text Chunking
-
-**Objective:** Divide extracted documents into meaningful segments while preserving context.
-
-| Member | Assigned Task | Expected Deliverable |
-|---|---|---|
-| Member 1 | Fixed-size chunking | Fixed-size splitter |
-| Member 2 | Recursive character splitting | Recursive splitter |
-| Member 3 | Semantic chunking | Semantic splitter |
-| Member 4 | Chunking comparison and evaluation | Experimental comparison |
-
-**Shared responsibilities:**
-- Test different chunk sizes.
-- Experiment with overlap values.
-- Compare context preservation.
-- Examine whether chunks split sentences or important information.
-- Select the most suitable strategy.
-
-**Must be completed before:** Final embedding and vector-storage pipeline integration.
-
-### Stage 3: Embedding Generation
-
-**Objective:** Convert document chunks into meaningful vector representations.
-
-| Member | Assigned Task | Expected Deliverable |
-|---|---|---|
-| Member 1 | Compare Sentence Transformer models | Model comparison |
-| Member 2 | Experiment with embedding configurations and dimensions | Embedding experiments |
-| Member 3 | Test multilingual embedding models | Multilingual evaluation |
-| Member 4 | Compare embedding performance and quality | Evaluation report |
-
-**Shared responsibilities:**
-- Compare embedding models using the same dataset.
-- Examine semantic similarity.
-- Evaluate retrieval performance using different embeddings.
-- Consider English and multilingual document support.
-- Select the embedding model for the integrated system.
-
-**Must be completed before:** The final embedding configuration is used for the shared vector database.
-
-### Stage 4: Vector Database and Storage
-
-**Objective:** Store document chunks, embeddings, and metadata while maintaining notebook isolation.
-
-| Member | Assigned Task | Expected Deliverable |
-|---|---|---|
-| Member 1 | ChromaDB setup and integration | Vector database implementation |
-| Member 2 | Notebook collections and isolation | Collection management |
-| Member 3 | Metadata filtering | Filter implementation |
-| Member 4 | Persistence and retrieval testing | Storage testing module |
-
-**Shared responsibilities:**
-- Test storing and retrieving embeddings.
-- Ensure documents belong to the correct notebook.
-- Test deletion and updating of documents.
-- Verify metadata preservation.
-- Ensure persistent storage works across application restarts.
-
-**Must be completed before:** The final retrieval pipeline is integrated.
-
-### Stage 5: Information Retrieval
-
-**Objective:** Retrieve the most relevant document chunks for user queries.
-
-| Member | Assigned Task | Expected Deliverable |
-|---|---|---|
-| Member 1 | Dense retrieval | Semantic search implementation |
-| Member 2 | BM25 retrieval | Keyword search implementation |
-| Member 3 | Hybrid retrieval | Combined retrieval implementation |
-| Member 4 | Reranking | Cross-encoder reranking implementation |
-
-**Shared responsibilities:**
-- Test all retrieval approaches on the same questions.
-- Compare retrieval results.
-- Experiment with top-k values.
-- Evaluate Precision@K, Recall@K, and MRR.
-- Select the best retrieval configuration.
-
-**Must be completed before:** The final retrieval component is connected to the generation pipeline and LangGraph workflow.
-
-### Stage 6: Answer Generation
-
-**Objective:** Generate accurate answers grounded in retrieved document content.
-
-| Member | Assigned Task | Expected Deliverable |
-|---|---|---|
-| Member 1 | Prompt engineering | Prompt templates |
-| Member 2 | Context construction and management | Context formatting module |
-| Member 3 | Citation generation and source references | Citation implementation |
-| Member 4 | Hallucination control and answer quality evaluation | Answer evaluation module |
-
-**Shared responsibilities:**
-- Test different prompt configurations.
-- Ensure answers are grounded in retrieved context.
-- Preserve document and page references.
-- Handle questions with insufficient supporting information.
-- Evaluate answer relevance and faithfulness.
-
-**Must be completed before:** The generation component is integrated into the agentic workflow.
-
-### Stage 7: Agentic RAG Using LangGraph
-
-**Objective:** Build a stateful workflow that evaluates and improves the retrieval and generation process.
-
-| Member | Assigned Task | Expected Deliverable |
-|---|---|---|
-| Member 1 | Query classification and routing | Query routing node |
-| Member 2 | Retrieval relevance grading | Relevance grader node |
-| Member 3 | Query rewriting and retrieval retry logic | Query rewriting node |
-| Member 4 | Answer grading and human-in-the-loop approval | Answer evaluator and approval nodes |
-
-**Shared responsibilities:**
-- Define the shared LangGraph state.
-- Establish node inputs and outputs.
-- Implement conditional edges.
-- Define retry limits and stopping conditions.
-- Integrate retrieval and generation.
-- Test the complete workflow.
-
-**Expected workflow:**
-
-User Query → Query Classification → Retrieval → Relevance Grading → Query Rewriting (if necessary) → Answer Generation → Answer Evaluation → Retry (if necessary) → Human Approval (where required) → Final Response.
-
-**Must be completed before:** The agentic Q&A workflow is considered part of the MVP.
-
-### Stage 8: Additional Knowledge Features
-
-These features build on the completed document processing, retrieval, and generation components.
-
-| Member | Assigned Task | Expected Deliverable |
-|---|---|---|
-| Member 1 | Document summarization | Summarization module |
-| Member 2 | Quiz generation | Quiz generation module |
-| Member 3 | Flashcard generation | Flashcard generation module |
-| Member 4 | Multi-document comparison | Document comparison module |
-
-**Shared responsibilities:**
-- Ensure outputs are grounded in uploaded documents.
-- Test output accuracy.
-- Include source references where appropriate.
-- Integrate features with notebook-specific content.
-
-### Stage 9: Evaluation and Final Integration
-
-All four members participate in final evaluation.
-
-| Member | Primary Evaluation Responsibility |
-|---|---|
-| Member 1 | Document extraction and chunking quality |
-| Member 2 | Embedding and storage performance |
-| Member 3 | Retrieval performance |
-| Member 4 | Generation and agentic workflow performance |
-
-**Shared responsibilities:**
-- Build a common evaluation dataset.
-- Run end-to-end tests.
-- Identify system limitations.
-- Compare experimental configurations.
-- Fix integration issues.
-- Prepare final results and demonstrations.
-
-# 5. Development Order and Dependencies
-
-The following order must be respected because later components depend on earlier implementations.
-
-| Order | Stage | Dependency | Completion Requirement |
-|---|---|---|---|
-| 1 | Project setup | None | Repository and environment ready |
-| 2 | Document ingestion | Project setup | Documents extracted successfully |
-| 3 | Chunking | Extracted documents | Chunks preserve useful context |
-| 4 | Embeddings | Chunking | Embeddings generated successfully |
-| 5 | Vector storage | Embeddings and metadata | Chunks stored and retrieved correctly |
-| 6 | Retrieval | Vector storage | Dense and BM25 retrieval working |
-| 7 | Reranking | Initial retrieval | Relevant results ranked effectively |
-| 8 | Generation | Retrieval and reranking | Grounded answers with citations |
-| 9 | Agentic RAG | Retrieval and generation | LangGraph workflow working |
-| 10 | Additional features | Stable RAG pipeline | Additional outputs generated |
-| 11 | Evaluation | Integrated system | Metrics and results documented |
-| 12 | Final integration | All required modules | Complete working application |
-
-**Important:** Some activities can run in parallel. For example, PPTX extraction and PDF extraction can be developed simultaneously. However, the integrated output of one stage must satisfy its completion criteria before it becomes a dependency for the next stage.
-
-# 6. Development Phases and Milestones
-
-## Phase 1: Project Foundation
-
-Tasks:
-- Create GitHub repository.
-- Configure branches and collaborators.
-- Establish project folder structure.
-- Set up Python environment.
-- Install and document dependencies.
-- Agree on coding conventions.
-
-**Milestone:** All members can run the project locally.
-
-## Phase 2: Document Processing
-
-Tasks:
-- Implement document loaders.
-- Extract text and metadata.
-- Clean and normalize text.
-- Implement chunking strategies.
-- Compare chunking configurations.
-
-**Milestone:** Supported documents can be processed into structured chunks.
-
-## Phase 3: Embeddings and Storage
-
-Tasks:
-- Compare embedding models.
-- Generate embeddings.
-- Configure ChromaDB.
-- Implement notebook-specific collections.
-- Test persistence and metadata filtering.
-
-**Milestone:** Document chunks are stored and searchable.
-
-## Phase 4: Retrieval and Generation
-
-Tasks:
-- Implement dense retrieval.
-- Implement BM25.
-- Integrate hybrid retrieval.
-- Implement reranking.
-- Build context formatting.
-- Generate cited answers.
-
-**Milestone:** Working baseline RAG system.
-
-## Phase 5: Agentic Workflow
-
-Tasks:
-- Implement LangGraph state.
-- Create routing nodes.
-- Implement relevance grading.
-- Implement query rewriting.
-- Implement answer evaluation.
-- Add conditional retries.
-- Add human approval checkpoints.
-
-**Milestone:** Agentic RAG workflow successfully handles user questions.
-
-## Phase 6: Advanced Features
-
-Tasks:
-- Summarization.
-- Quiz generation.
-- Flashcards.
-- Multi-document comparison.
-- Saved notes and human approval.
-
-**Milestone:** Core knowledge assistant features are available.
-
-## Phase 7: Evaluation and Application Integration
-
-Tasks:
-- Build evaluation datasets.
-- Measure retrieval quality.
-- Evaluate answer faithfulness and relevance.
-- Conduct end-to-end testing.
-- Integrate the backend with the frontend.
-- Fix bugs and prepare the final demonstration.
-
-**Milestone:** Complete Contexta application.
-
-# 7. GitHub Collaboration Workflow
-
-## Branch Structure
-
-- `main`: Stable and tested versions.
-- `develop`: Shared development and integration branch.
-- `feature/*`: Individual task implementations.
-- `fix/*`: Bug fixes.
-
-Example:
-
-```text
-main
-  |
-  └── develop
-        |
-        ├── feature/pdf-extraction
-        ├── feature/pptx-extraction
-        ├── feature/semantic-chunking
-        ├── feature/embeddings
-        ├── feature/bm25
-        ├── feature/hybrid-retrieval
-        └── feature/langgraph-workflow
+# Contexta — Student Learning Assistant
+
+Contexta is a student-focused, agentic Retrieval-Augmented Generation (RAG)
+assistant. Students can organize course materials into notebooks, ask questions
+grounded in those materials, and create study resources such as summaries,
+quizzes, and flashcards.
+
+The application uses LangChain-based document/model components and LangGraph
+for stateful routing, retrieval feedback, answer evaluation, and human review.
+The current interface is a Streamlit application connected directly to the
+Python backend.
+
+## Project domain and motivation
+
+**Domain:** Academic learning and revision using a student's own course
+materials.
+
+A single-pass RAG system can retrieve irrelevant passages, miss evidence when
+a question is complex, or produce unsupported answers. Contexta classifies a
+question before retrieval, grades retrieved passages, and refines retrieval
+when evidence is insufficient. It evaluates generated answers, can use
+evaluation feedback to refine retrieval before regenerating, and pauses for
+human approval before releasing document-grounded answers. General study
+conversation is routed separately so it does not needlessly search course
+documents.
+
+## Current features
+
+- Upload PDF, PPTX, and TXT course files into notebook-specific collections.
+- Extract and chunk documents, generate embeddings, and store them in persistent
+  ChromaDB collections.
+- Ask course questions using notebook-scoped dense retrieval and grounded
+  answer generation.
+- Route general conversation, simple and complex document questions,
+  document-required requests, out-of-scope requests, and unclear questions
+  through distinct graph paths.
+- Select the source documents to search and preserve that scope during initial
+  and retry retrieval.
+- Grade retrieval results and repeat rewritten retrieval up to a configurable
+  limit when the initial passages are not relevant.
+- Evaluate generated answers for faithfulness, relevance, unsupported claims,
+  and whether the system should abstain.
+- On failed answer evaluation, use its feedback to rewrite the search, retrieve
+  and grade fresh evidence, regenerate, and reevaluate up to a configured limit.
+- Pause a passing answer at a LangGraph HITL interrupt. The user can approve or
+  reject it in the UI, which resumes the same graph thread.
+- Create summaries, quizzes, flashcards, document comparisons, and knowledge
+  maps from course material.
+- Display the route and workflow steps in the Streamlit chat interface.
+
+**Scope note:** The repository includes dense, BM25, hybrid-retrieval, and
+reranking components. The current interactive LangGraph path uses
+notebook-scoped dense retrieval; BM25, hybrid retrieval, and reranking are
+available as separate components and experiments, but are not all wired into
+the graph.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    U[Student] --> UI[Streamlit UI]
+    UI --> ING[PDF / PPTX / TXT ingestion]
+    ING --> CH[Cleaning and chunking]
+    CH --> EMB[Sentence Transformer embeddings]
+    EMB --> VS[(Persistent ChromaDB<br/>notebook collections)]
+    UI --> G[LangGraph workflow]
+    G --> LC[Query classifier and router]
+    LC -->|Document question| RET[Notebook-scoped retrieval]
+    RET --> GRADE[Relevance grading]
+    GRADE -->|Rewrite needed| RW[Rewrite, reretrieve, and re-grade]
+    RW -->|Relevant or retry limit reached| GEN[Grounded answer generation]
+    RW -->|Still needs rewrite and retries remain| RW
+    GRADE -->|Evidence available| GEN
+    GEN --> EVAL[Answer evaluation]
+    EVAL -->|Passed and no abstention| HITL{{Human approval interrupt}}
+    EVAL -->|Fail, retries remain| RETRY[Refine query, retrieve and grade evidence, regenerate]
+    RETRY --> EVAL
+    EVAL -->|Retry limit reached| ABSTAIN[Abstain]
+    ABSTAIN --> UI
+    HITL -->|Approve / reject| UI
+    LC -->|General conversation| GENERAL[General response]
+    LC -->|Unclear / out of scope / no documents| ALT[Clarification or guidance]
+    VS -. retrieval .-> RET
 ```
 
-## Contribution Rules
+### LangGraph workflow and state
 
-1. Every member works on their own feature branch.
-2. Branches should be created from the latest `develop`.
-3. Every implementation must be committed to GitHub.
-4. Every feature must have a pull request.
-5. At least one other member must review each pull request.
-6. Code must be tested before merging.
-7. Integration must happen through `develop`.
-8. Only stable, tested versions should be merged into `main`.
+The interactive application builds its graph in
+[`backend/app/graph/build_graph.py`](backend/app/graph/build_graph.py). The
+diagram below shows the principal state fields and graph transitions.
+Relevance grading can loop through query rewriting and retrieval up to its
+retry limit. When answer evaluation fails, its feedback can trigger another
+search within the selected sources, followed by regeneration and reevaluation.
 
-## Commit Message Convention
+```mermaid
+flowchart TD
+    subgraph S[Shared graph state]
+        S1["Input: query, notebook_id, document_summaries, selected_document_names"]
+        S2["Routing: query_category, complexity, data_source, documents_available, route"]
+        S3["Retrieval: original_query, refined_query, retrieved_chunks, relevant_chunks, irrelevant_chunks, needs_rewrite, retry_count"]
+        S4["Answer: answer, answer_evaluation, answer_retry_count"]
+        S5["Review/output: approval_status, final_answer, retrieval_path"]
+    end
 
-Use clear commit messages:
+    START([Start]) --> C[Classify query]
+    C -->|Simple document question| R[Retrieve top_k]
+    C -->|Complex document question| RX[Expanded retrieval]
+    C -->|General conversation| GC[Generate general response]
+    C -->|No selected documents| DR[Explain documents are required]
+    C -->|Out of scope| OS[Out-of-scope response]
+    C -->|Unclear| CL[Clarification response]
 
-```text
-feat: add PDF extraction
-feat: implement semantic chunking
-feat: add BM25 retrieval
-fix: resolve metadata filtering issue
-test: add retrieval evaluation tests
-docs: update architecture documentation
+    R --> G[Grade relevance]
+    RX --> G
+    G -->|Relevant evidence| A[Generate grounded answer]
+    G -->|Needs rewrite| W[Rewrite query, retrieve, grade]
+    W -->|Still needs rewrite and retries remain| W
+    W -->|Relevant evidence or retry limit reached| A
+
+    A --> E[Evaluate answer]
+    E -->|Passed and no abstention| H{{HITL interrupt<br/>checkpointed}}
+    E -->|Failed; retries remain| AR["Use evaluation feedback to rewrite, retrieve, grade, and regenerate"]
+    AR --> E
+    E -->|Retry limit reached| AB[Abstain]
+
+    H -->|Approve| AP[Approved final answer]
+    H -->|Reject| RJ[Rejected]
+    AP --> END([End])
+    RJ --> END
+    AB --> END
+    GC --> END
+    DR --> END
+    OS --> END
+    CL --> END
 ```
 
-# 8. Shared Development Rules
+**State fields:** The graph carries the user's `query`, `notebook_id`,
+`document_summaries`, and optional `selected_document_names`; classification
+fields (`query_category`, `complexity`, `data_source`, `documents_available`,
+and `route`); original/refined queries, retrieved/relevant/irrelevant chunks,
+and retrieval retry status; the generated `answer`, `answer_evaluation`, and
+answer retry count; and approval/output fields (`approval_status`,
+`final_answer`, and `retrieval_path`). LangGraph checkpoints the state using
+the thread ID supplied by the UI.
 
-To avoid integration problems, all members must follow these rules.
+**Design rationale:**
 
-### Common Interfaces
+- Classification avoids retrieval for ordinary conversation and directs
+  complex questions to a larger initial retrieval set.
+- Relevance grading routes insufficient evidence through a bounded
+  query-rewrite and retrieval loop.
+- Answer evaluation prevents a low-quality answer from proceeding directly to
+  approval. Its feedback informs a bounded retrieval-and-regeneration retry.
+- The HITL interrupt separates automated evaluation from release of a
+  document-grounded answer. Approval resumes the same checkpointed thread;
+  rejection does not return the answer as the final answer.
+- Explicit route/status fields let the UI explain what the workflow did.
 
-Before implementing a component, agree on:
-- Input format.
-- Output format.
-- Function names.
-- Required metadata.
-- Error handling.
-- Dependencies on other components.
+The current graph uses LangGraph's `MemorySaver`. Pending approvals can be
+resumed within the running application but are **not durable across a server
+restart**. The clarification route currently returns a clarification response;
+it does not pause the graph for a clarification interrupt.
 
-### Reproducible Experiments
-
-All experiments should:
-- Use documented datasets.
-- Record model names and versions.
-- Record parameters and configurations.
-- Use consistent evaluation questions.
-- Save experimental results.
-- Explain the reason behind the selected approach.
-
-### Code Quality
-
-- Use meaningful function and variable names.
-- Write reusable functions.
-- Avoid duplicated implementations.
-- Add appropriate error handling.
-- Include docstrings for important functions.
-- Write unit tests for critical components.
-
-### Equal Contribution
-
-Every member must:
-- Implement technical components.
-- Participate in experiments.
-- Review other members' code.
-- Participate in integration.
-- Understand the complete pipeline.
-- Contribute to final evaluation.
-
-Task ownership does not mean exclusive responsibility.
-
-# 9. Definition of Done
-
-A task is considered complete only when:
-
-- Its implementation is working.
-- Its expected inputs and outputs are documented.
-- Relevant tests pass.
-- Its results are reproducible.
-- Its code has been reviewed.
-- Its pull request is merged into `develop`.
-- Its integration with dependent components is verified.
-
-A task is not complete simply because code has been written.
-
-# 10. Proposed Project Structure
+## Repository layout
 
 ```text
-Contexta/
-│
+NLP_project/
 ├── backend/
 │   ├── app/
-│   │   ├── ingestion/
-│   │   ├── chunking/
-│   │   ├── embeddings/
-│   │   ├── vectorstore/
-│   │   ├── retrieval/
-│   │   ├── generation/
-│   │   ├── agents/
-│   │   ├── evaluation/
-│   │   └── api/
-│   │
-│   └── tests/
-│
-├── frontend/
-│
-├── notebooks/
-│   ├── 01_document_ingestion.ipynb
-│   ├── 02_chunking_experiments.ipynb
-│   ├── 03_embedding_experiments.ipynb
-│   ├── 04_retrieval_experiments.ipynb
-│   └── 05_rag_evaluation.ipynb
-│
-├── data/
-│   └── sample_documents/
-│
-├── docs/
-│   ├── architecture.md
-│   ├── development_plan.md
-│   └── evaluation.md
-│
-├── .env.example
-├── .gitignore
-├── README.md
+│   │   ├── agents/       # Classifier, graders, rewriter, routing, workflow nodes
+│   │   ├── chunking/     # Fixed, recursive, semantic chunkers and comparisons
+│   │   ├── embeddings/   # Sentence Transformer embedding wrapper
+│   │   ├── evaluation/   # Ingestion, retrieval, generation evaluation/reporting
+│   │   ├── generation/   # Answers, evaluation, summaries, quizzes, flashcards
+│   │   ├── graph/        # Active LangGraph assembly and HITL checkpointing
+│   │   ├── ingestion/    # PDF, PPTX, TXT extraction and metadata
+│   │   ├── retrieval/    # Dense, BM25, hybrid, reranking components
+│   │   └── vectorstore/  # ChromaDB notebook collections
+│   ├── reports/          # Experiment outputs already generated
+│   ├── tests/            # Component and workflow tests
+│   └── run_*.py          # Demo and experiment entry points
+├── data/sample_documents/ # Small original demo corpus
+├── frontend/app.py        # Streamlit interface
+├── .env.example           # LLM provider configuration template
 └── requirements.txt
 ```
 
-# 11. Final Expected Outcome
+## Setup
 
-By the end of development, Contexta should provide:
+### Requirements
 
-1. Notebook creation and management.
-2. Multi-format document uploading.
-3. Document extraction and processing.
-4. Configurable chunking and embedding.
-5. Persistent vector storage.
-6. Hybrid retrieval with reranking.
-7. Grounded question answering with citations.
-8. Stateful Agentic RAG using LangGraph.
-9. Retrieval and answer evaluation.
-10. Lecture summaries, multiple-choice and true/false quizzes, flashcards, and
-    document comparisons.
-11. Human-in-the-loop approval for saved notes.
-12. A complete user interface integrated with the backend.
+- Python environment compatible with the packages in `requirements.txt`
+  (Python 3.11 is a practical starting point).
+- An API key for the selected LLM provider. The example configuration uses
+  Groq.
+- Internet access on first use to install packages and download the embedding
+  model.
 
----
+### Install
 
-**Project Name:** Contexta  
-**Project Type:** Natural Language Processing / Agentic RAG  
-**Team Size:** 4 Members  
-**Primary Frameworks:** LangChain and LangGraph  
-**Development Approach:** Collaborative, modular, experiment-driven development
+From the repository root, create and activate a virtual environment:
 
-**Core Principle:** Every member contributes to the technical development of Contexta. Individual responsibilities are distributed across tasks, while implementation, integration, testing, and evaluation remain shared team responsibilities.
-
-## Streamlit interface
-
-The Streamlit app connects directly to the Python backend. Uploaded PDF, PPTX,
-and TXT files are extracted, chunked, embedded, and stored in the notebook's
-persistent ChromaDB collection. Question answering uses the LangGraph workflow.
-The Study Tools tab exposes document summaries, multiple-choice and
-true/false quizzes, flashcards, and comparisons using indexed course content.
-Notebook and conversation lists are still held in Streamlit session state, and
-the app does not expose a FastAPI service or a React frontend.
-
-### Chat routing
-
-The LangGraph classifier identifies query intent, complexity, and required data
-source before choosing a route:
-
-- **General conversation** (for example, “How can you help me study?”) goes to
-  the assistant without document retrieval.
-- **Simple document questions** retrieve the normal number of course passages.
-- **Complex document questions** such as comparisons use an expanded retrieval
-  limit before the relevance and answer-quality checks.
-- **Document questions with no selected sources** ask the user to select or
-  upload course materials instead of attempting retrieval.
-- **Out-of-scope** and **unclear** questions receive separate responses.
-
-The chat shows the selected route, query complexity, data source, and workflow
-steps. General conversation remains available without selected documents;
-course-content answers require selected materials.
-
-When an answer passes evaluation, LangGraph pauses at a human-approval
-`interrupt()` checkpoint. The chat identifies the paused state and offers
-**Approve & resume** or **Reject & resume**; rejection discards the answer.
-The current checkpointer is in-memory, so a pending approval will not survive
-a server restart.
-
-### Repeatable sample-corpus demo
-
-`data/sample_documents/` contains two original TXT lecture-note handouts
-covering NLP foundations and RAG retrieval/evaluation. They were written for
-this project and contain no third-party excerpts. This small corpus is for
-demonstration, not a representative evaluation benchmark.
-
-From the project root, run:
-
-```bash
-python -m backend.run_sample_demo
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
 ```
 
-The script recreates only the dedicated `contexta_sample_demo` collection in
-`backend/data/sample_demo_chroma/`, indexes both notes, checks the stored chunk
-count, and runs a retrieval query. It does not require an LLM API key. The
-first run may download the configured sentence-transformer model.
+The default Groq provider uses the LangChain Groq integration, which is not
+listed separately in the current requirements file. Install it with:
 
-To demo the UI, start Streamlit, create a notebook, and upload the two TXT files
-from `data/sample_documents/`. Try these route examples:
+```powershell
+python -m pip install langchain-groq
+```
 
-- Document retrieval: “How is lemmatization different from stemming?”
-- Complex document question: “Compare dense retrieval and BM25, and explain
-  what a reranker adds.”
-- General conversation: “What is a good way to study these notes?”
-- Clarification: “Can you explain this?”
-- Out of scope: “What is tomorrow’s weather?”
+For OpenAI, install `langchain-openai`; OpenRouter uses the `openai` client
+already listed in `requirements.txt`.
 
-For the HITL demonstration, ask a document question that passes answer
-evaluation. The UI pauses for approval; approve or reject to resume the graph.
+Create a local `.env` file and add your provider key:
 
-Install the project requirements, then run from the project root:
+```powershell
+Copy-Item .env.example .env
+```
 
-```bash
+Edit `.env` and replace the example value with your key. Do not commit `.env`
+or share API keys. For Groq, configure `GROQ_API_KEY`. For another provider,
+set `CTX_LLM_PROVIDER` and the corresponding key as documented in
+[`.env.example`](.env.example).
+
+### Start the application
+
+```powershell
 python -m streamlit run frontend/app.py
 ```
 
-Set the API key for the selected provider in the environment or a local `.env`
-file: `GROQ_API_KEY`, `OPENAI_API_KEY`, or `OPENROUTER_API_KEY`. Groq remains
-the default primary provider. To fall back to OpenRouter when Groq returns a
-rate-limit error, set `CTX_LLM_FALLBACK_PROVIDER=openrouter` and provide
-`OPENROUTER_API_KEY`. The fallback uses `CTX_LLM_MODEL` by default; override it
-with `CTX_LLM_FALLBACK_MODEL` if needed. Alternatively, set
-`CTX_LLM_PROVIDER=openrouter` to use OpenRouter as the primary provider.
-Document ingestion itself does not require an LLM key.
+Open the local URL printed by Streamlit. Create a notebook, upload course
+documents, and ask questions in the Chat section. The Sources and Study Tools
+sections expose document management and generation features.
+
+### Run the demo corpus
+
+The repository includes two small original TXT lecture handouts for smoke
+testing. From the project root:
+
+```powershell
+python -m backend.run_sample_demo
+```
+
+This demo indexes its dedicated sample collection and exercises retrieval; it
+does not require an LLM API key. The first run may download the embedding model.
+
+## Example queries
+
+| Branch | Example |
+|---|---|
+| Simple document retrieval | “How is lemmatization different from stemming?” |
+| Complex / expanded retrieval | “Compare dense retrieval and BM25, and explain what a reranker adds.” |
+| General conversation | “What is a good way to study these notes?” |
+| Documents required | Ask a course-content question before selecting or uploading documents. |
+| Clarification | “Can you explain this?” |
+| Out of scope | “What is tomorrow’s weather?” |
+| HITL interrupt | Ask a document question that passes answer evaluation, then approve or reject it in the UI. |
+
+Classification is model-generated, so use these as demonstrations rather than
+guaranteed exact routes for every model or prompt version.
+
+## Tests and evaluation
+
+Run the backend test suite from the repository root:
+
+```powershell
+python -m pytest backend/tests -q
+```
+
+The evaluation modules report retrieval metrics such as Precision@K, Recall@K,
+F1@K, MRR, and Hit Rate@K, along with answer faithfulness, relevance,
+unsupported claims, pass/fail, and abstention decisions. The LangGraph tests
+cover conditional routing, iterative query rewriting, evaluation-guided
+retrieval and answer retries, selected-source filtering, and HITL pause/resume
+for both approval and rejection.
+
+Experiment entry points include `backend/run_chunking_comparison.py`,
+`backend/run_embedding_comparison.py`,
+`backend/run_dimension_comparison.py`, and
+`backend/run_multilingual_retrieval.py`. Existing experiment outputs are under
+`backend/reports/`.
+
+### Recorded results
+
+| Experiment | Results | Scope |
+|---|---|---|
+| Chunking comparison | Fixed-size: **1** chunk, mean length **1,011**; recursive: **8**, mean **151.75**; semantic: **8**, mean **125.50** (processing time **5.3627 s**). | One short 1,011-character sample; comparison is illustrative, not representative of large documents. |
+| Embedding model comparison | Similarity gap: multilingual MiniLM **0.7802**, all-MiniLM **0.3402**, multilingual E5 **0.1233**. | Preliminary sentence-pair comparison; not a large retrieval benchmark. |
+| Embedding dimensions | 384 dimensions: gap **0.6448**; 128 dimensions: gap **0.3517** with **66.7%** storage reduction. | PCA comparison on 16 synthetic sentence pairs; 384 dimensions had the largest gap. |
+| Cross-language retrieval | English→Arabic and Arabic→English: Recall@1, Recall@3, and MRR **1.0000** in both directions. | `paraphrase-multilingual-MiniLM-L12-v2`; six matching pairs and three distractors per direction. |
+| Answer generation | Eight cases; average faithfulness and relevance **1.0000**. Phrase-based abstention detection identified both designed abstention cases; the LLM evaluator recommended abstention in **0/8** cases. | Automated LLM evaluation and a separate phrase heuristic; results are not human-verified. |
+| Claim-level groundedness | Average score **0.9688**; **7/8** cases passed the 0.8 threshold; **20/21** claims were supported. | Automated LLM-as-judge classification; one unsupported claim was found. |
+| End-to-end academic PDF | One PDF produced **23 chunks**. Of six questions, five answerable cases passed evaluation and reached pending approval; the unsupported question took the abstention route. **0 execution errors**. | No human decision was recorded in this run; pending approval is not counted as approval. |
+
+The corresponding experiment records are
+[`chunking_report.json`](backend/reports/chunking_report.json),
+[`generation_experiment.json`](backend/reports/generation_experiment.json),
+[`groundedness_experiment.json`](backend/reports/groundedness_experiment.json),
+and [`document_e2e_experiment_20261220_041529.json`](backend/reports/document_e2e_experiment_20261220_041529.json),
+with CSV exports for the generation, groundedness, and end-to-end runs. These
+results document the tested configurations; small or controlled datasets and
+automated judging limit generalization. Route-specific latency and a larger
+human-reviewed benchmark remain useful next evaluation steps.
+
+The controlled answer and groundedness experiments used Groq with
+`openai/gpt-oss-20b`; their LLM-based judgments are automated and not
+human-verified.
+
+
+
+### Team contribution matrix
+
+Replace the placeholders with actual names, GitHub usernames, merged PRs, and
+contributions before submission. Do not claim contributions that are not
+verifiable in the repository history.
+
+| Member | GitHub username | Primary ownership areas | Actual contributions Percentage |
+|---|---|---|---|
+| Member 1 | https://github.com/Reemelshamly | PDF ingestion, fixed-size chunking, embedding comparison, ChromaDB, dense retrieval, prompts, and query routing | 25% |
+| Member 2 | https://github.com/mariam818 | PPTX ingestion, recursive chunking, embedding-dimension experiments, hybrid retrieval, relevance grading, context formatting, and citations | 25% |
+| Member 3 | https://github.com/JudyHesham | Text cleaning, semantic chunking, multilingual embeddings, query rewriting/retries, and study-generation features | 25% |
+| Member 4 | https://github.com/Salma281 | Metadata/page preservation, chunk and embedding evaluation, notebook-aware retrieval, reranking, generation evaluation, and HITL | 25% |
+
+
+
+## Collaboration
+
+Work in feature branches, open pull requests, request a peer review, and run
+relevant tests before merging. Suggested commit prefixes:
+
+```text
+feat: add document ingestion
+fix: handle empty notebook retrieval
+test: cover approval resume behavior
+docs: describe the LangGraph workflow
+```
+
+---
+
+**Project:** Contexta
+**Domain:** Student learning and academic assistance
+**Core orchestration:** LangGraph
+**Interface:** Streamlit
