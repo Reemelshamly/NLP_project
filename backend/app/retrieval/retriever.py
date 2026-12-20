@@ -31,7 +31,8 @@ class Retriever:
         self,
         notebook_id: str,
         query: str,
-        top_k: int = 5
+        top_k: int = 5,
+        document_names: List[str] | None = None,
     ) -> List[Dict[str, Any]]:
         """
         Retrieve the top-k most relevant chunks from a notebook.
@@ -64,6 +65,19 @@ class Retriever:
             raise ValueError(
                 "top_k must be a positive integer"
             )
+
+        if document_names is not None:
+            if not isinstance(document_names, list):
+                raise TypeError("document_names must be a list or None")
+            if any(
+                not isinstance(name, str) or not name.strip()
+                for name in document_names
+            ):
+                raise ValueError(
+                    "document_names must contain non-empty strings"
+                )
+            if not document_names:
+                return []
 
         # Retrieve the selected notebook collection.
         collection = self.vector_store.get_notebook(notebook_id)
@@ -100,15 +114,21 @@ class Retriever:
             )
 
         # Search only the selected notebook.
-        results = collection.query(
-            query_embeddings=query_embedding.tolist(),
-            n_results=min(top_k, collection.count()),
-            include=[
+        query_arguments = {
+            "query_embeddings": query_embedding.tolist(),
+            "n_results": min(top_k, collection.count()),
+            "include": [
                 "documents",
                 "metadatas",
-                "distances"
-            ]
-        )
+                "distances",
+            ],
+        }
+        if document_names is not None:
+            query_arguments["where"] = {
+                "document_name": {"$in": document_names}
+            }
+
+        results = collection.query(**query_arguments)
 
         # Format results into a convenient structure.
         retrieved_chunks = []

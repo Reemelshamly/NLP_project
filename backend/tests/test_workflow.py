@@ -42,9 +42,11 @@ class FakeRetriever:
         self.results = list(results or [[CHUNK]])
         self.calls = 0
         self.top_ks = []
+        self.document_names = []
 
-    def retrieve(self, notebook_id, query, top_k):
+    def retrieve(self, notebook_id, query, top_k, document_names=None):
         self.top_ks.append(top_k)
+        self.document_names.append(document_names)
         result_index = min(self.calls, len(self.results) - 1)
         self.calls += 1
         return self.results[result_index]
@@ -79,9 +81,13 @@ class FakeGenerator:
     def __init__(self):
         self.calls = 0
         self.general_calls = 0
+        self.generated_chunks = []
+        self.questions = []
 
     def generate_answer(self, question, chunks):
         self.calls += 1
+        self.questions.append(question)
+        self.generated_chunks.append(chunks)
         return f"Generated answer {self.calls}."
 
     def generate_general_response(self, query):
@@ -287,6 +293,50 @@ def test_workflow_retries_failed_answer_then_approves():
     assert len(result["answer_retry_latencies"]) == 1
 
 
+def test_answer_retry_retrieves_fresh_chunks_from_selected_documents():
+    initial_chunk = {"text": "Initial evidence."}
+    fresh_chunk = {"text": "Fresh evidence."}
+    evaluations = [
+        {
+            "passed": False,
+            "should_abstain": False,
+            "faithfulness_score": 0.3,
+            "relevance_score": 0.5,
+            "explanation": "More evidence is needed.",
+        },
+        {
+            "passed": True,
+            "should_abstain": False,
+            "faithfulness_score": 1.0,
+            "relevance_score": 1.0,
+        },
+    ]
+    workflow, components = build_test_workflow(
+        complexity="complex",
+        retrieval_results=[[initial_chunk], [fresh_chunk]],
+        evaluations=evaluations,
+    )
+    state = initial_state()
+    state["selected_document_names"] = ["selected-lecture.pdf"]
+
+    result = workflow.invoke(state)
+
+    assert result["workflow_status"] == "approved"
+    assert components["retriever"].document_names == [
+        ["selected-lecture.pdf"],
+        ["selected-lecture.pdf"],
+    ]
+    assert components["retriever"].top_ks == [6, 6]
+    assert components["generator"].questions == [
+        "What is Contexta?",
+        "What is Contexta?",
+    ]
+    assert components["generator"].generated_chunks == [
+        [initial_chunk],
+        [fresh_chunk],
+    ]
+
+
 def test_workflow_abstains_when_evaluation_requires_abstention():
     evaluations = [
         {
@@ -306,8 +356,8 @@ def test_workflow_abstains_when_evaluation_requires_abstention():
 
     assert result["workflow_status"] == "abstained"
     assert result["final_answer"] is None
-    assert components["generator"].calls == 1
-    assert components["evaluator"].calls == 1
+    assert components["generator"].calls == 3
+    assert components["evaluator"].calls == 3
 
 
 def test_workflow_abstains_after_answer_retry_limit():

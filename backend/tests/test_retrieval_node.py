@@ -8,12 +8,14 @@ class FakeRetriever:
         self.results = results
         self.received_args = None
 
-    def retrieve(self, notebook_id, query, top_k=5):
+    def retrieve(self, notebook_id, query, top_k=5, document_names=None):
         self.received_args = {
             "notebook_id": notebook_id,
             "query": query,
             "top_k": top_k,
         }
+        if document_names is not None:
+            self.received_args["document_names"] = document_names
         return self.results
 
 
@@ -62,6 +64,19 @@ def test_retrieval_node_passes_correct_arguments(chunks):
         "query": "What is Python?",
         "top_k": 3,
     }
+
+
+def test_retrieval_node_passes_selected_document_names(chunks):
+    retriever = FakeRetriever(chunks)
+    node = create_retrieval_node(retriever)
+
+    node({
+        "query": "What is Python?",
+        "notebook_id": "notebook_1",
+        "selected_document_names": ["python.pdf"],
+    })
+
+    assert retriever.received_args["document_names"] == ["python.pdf"]
 
 
 def test_retrieval_node_handles_empty_results():

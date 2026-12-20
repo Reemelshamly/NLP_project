@@ -4,8 +4,25 @@ from typing import Any, Dict, List, Optional, Sequence
 from uuid import uuid4
 
 import numpy as np
+import re
 from langchain_community.vectorstores import Chroma
 from langchain_core.embeddings import Embeddings
+
+
+def sanitize_collection_name(name: str) -> str:
+    """Sanitize a notebook name for use as a ChromaDB collection name.
+
+    ChromaDB collection names must match ^[a-zA-Z0-9._-]{3,512}$ and must
+    start and end with an alphanumeric character.
+    """
+
+    sanitized = re.sub(r"[^a-zA-Z0-9._-]", "-", name.strip())
+    sanitized = re.sub(r"-+", "-", sanitized).strip("-")
+    if not sanitized:
+        sanitized = "notebook"
+    if len(sanitized) > 512:
+        sanitized = sanitized[:512].strip("-")
+    return sanitized
 
 
 class ChromaStore:
@@ -81,7 +98,7 @@ class ChromaStore:
         if not isinstance(notebook_id, str) or not notebook_id.strip():
             raise ValueError("notebook_id must be a non-empty string")
 
-        collection_name = f"notebook_{notebook_id}"
+        collection_name = f"notebook_{sanitize_collection_name(notebook_id)}"
 
         # Ensure client is initialized
         if self.client is None:
@@ -107,7 +124,7 @@ class ChromaStore:
         if not isinstance(notebook_id, str) or not notebook_id.strip():
             raise ValueError("notebook_id must be a non-empty string")
 
-        collection_name = f"notebook_{notebook_id}"
+        collection_name = f"notebook_{sanitize_collection_name(notebook_id)}"
 
         # Ensure client is initialized
         if self.client is None:
@@ -173,7 +190,7 @@ class ChromaStore:
         if not isinstance(notebook_id, str) or not notebook_id.strip():
             raise ValueError("notebook_id must be a non-empty string")
 
-        collection_name = f"notebook_{notebook_id}"
+        collection_name = f"notebook_{sanitize_collection_name(notebook_id)}"
 
         if self.client is None:
             self._get_chroma("init")

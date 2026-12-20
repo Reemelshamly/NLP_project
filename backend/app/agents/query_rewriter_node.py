@@ -97,11 +97,16 @@ def create_query_rewriter_node(
             }
 
         # Retrieve documents using the rewritten query.
-        chunks = retriever.retrieve(
-            notebook_id=notebook_id.strip(),
-            query=rewritten_query,
-            top_k=top_k,
-        )
+        retrieve_arguments = {
+            "notebook_id": notebook_id.strip(),
+            "query": rewritten_query,
+            "top_k": top_k,
+        }
+        selected_document_names = state.get("selected_document_names")
+        if selected_document_names is not None:
+            retrieve_arguments["document_names"] = selected_document_names
+
+        chunks = retriever.retrieve(**retrieve_arguments)
 
         if not isinstance(chunks, list):
             raise TypeError("retriever.retrieve() must return a list.")
@@ -143,6 +148,7 @@ def create_query_rewriter_node(
         return {
             "query": rewritten_query,
             "original_query": original_query.strip(),
+            "refined_query": rewritten_query,
             "retrieved_chunks": chunks,
             "relevant_chunks": relevant_chunks,
             "irrelevant_chunks": irrelevant_chunks,

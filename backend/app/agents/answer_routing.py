@@ -51,10 +51,7 @@ def route_answer_evaluation(
             "answer_retry_count must be a non-negative integer."
         )
 
-    if should_abstain:
-        return ANSWER_ABSTAIN_ROUTE
-
-    if passed:
+    if passed and not should_abstain:
         return HUMAN_APPROVAL_ROUTE
 
     if retry_count < max_retries:

@@ -105,7 +105,8 @@ class QueryClassifier:
             {
                 "role": "user",
                 "content": (
-                    f"Uploaded document summaries:\n{summaries_text}\n\n"
+                    f"Selected document summaries and excerpts:\n"
+                    f"{summaries_text}\n\n"
                     f"User query:\n{query.strip()}"
                 ),
             },

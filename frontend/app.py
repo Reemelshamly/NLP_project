@@ -32,6 +32,7 @@ from backend.app.embeddings.embedding_model import EmbeddingModel  # noqa: E402
 from backend.app.generation.document_comparator import DocumentComparator  # noqa: E402
 from backend.app.generation.flashcard_generator import FlashcardGenerator  # noqa: E402
 from backend.app.generation.notebook_documents import (  # noqa: E402
+    load_notebook_document_summaries,
     load_notebook_documents,
 )
 from backend.app.generation.quiz_generator import QuizGenerator  # noqa: E402
@@ -491,6 +492,7 @@ def _assistant_message(result: Dict[str, Any], pending: bool = False) -> Dict[st
             "complexity": result.get("complexity"),
             "data_source": result.get("data_source"),
             "path": result.get("retrieval_path", []) or [],
+            "refined_query": result.get("refined_query"),
             "evaluation": result.get("answer_evaluation") or {},
             "approval": approval,
             "needs_rewrite": result.get("needs_rewrite"),
@@ -529,6 +531,8 @@ def render_meta(meta: Dict[str, Any]) -> None:
         )
     if meta.get("needs_rewrite"):
         lines.append("**Search refined:** your question was rewritten to find better passages.")
+    if meta.get("refined_query"):
+        lines.append(f"**Refined search query:** {meta['refined_query']}")
     if meta.get("answer_retry_count"):
         lines.append(f"**Answer retries:** {meta['answer_retry_count']}")
     approval = meta.get("approval")
@@ -1029,11 +1033,21 @@ else:
             with st.chat_message("assistant"):
                 with st.spinner("Working on your question..."):
                     try:
+                        document_summaries = (
+                            load_notebook_document_summaries(
+                                vector_store=ctx_graph.vector_store,
+                                notebook_id=active_notebook,
+                                document_names=list(selected_sources),
+                            )
+                            if selected_sources
+                            else []
+                        )
                         result = ctx_graph.run(
                             query=prompt,
                             notebook_id=active_notebook,
                             thread_id=graph_thread,
-                            document_summaries=list(selected_sources),
+                            document_summaries=document_summaries,
+                            selected_document_names=list(selected_sources),
                         )
                     except Exception as exc:  # noqa: BLE001
                         messages.append({

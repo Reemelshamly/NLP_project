@@ -42,10 +42,17 @@ def create_retrieval_node(retriever: Any, top_k: int = 5):
         if not isinstance(notebook_id, str) or not notebook_id.strip():
             raise ValueError("state must contain a non-empty notebook_id.")
 
+        retrieve_arguments = {
+            "notebook_id": notebook_id,
+            "query": query.strip(),
+            "top_k": top_k,
+        }
+        selected_document_names = state.get("selected_document_names")
+        if selected_document_names is not None:
+            retrieve_arguments["document_names"] = selected_document_names
+
         chunks = retriever.retrieve(
-            notebook_id=notebook_id,
-            query=query.strip(),
-            top_k=top_k,
+            **retrieve_arguments,
         )
 
         if not isinstance(chunks, list):

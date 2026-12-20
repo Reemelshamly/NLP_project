@@ -85,6 +85,50 @@ def test_retrieve_top_k(store, retriever):
     assert len(results) == 2
 
 
+def test_retrieve_filters_to_selected_document_names(store, retriever):
+    store.create_notebook("selected_docs")
+    store.add_notebook_chunks(
+        "selected_docs",
+        "doc_a",
+        ["Selected lecture content."],
+        np.array([[1.0, 0.0, 0.0]], dtype=np.float32),
+        metadatas=[{"document_name": "lecture-a.pdf"}],
+    )
+    store.add_notebook_chunks(
+        "selected_docs",
+        "doc_b",
+        ["Unselected lecture content."],
+        np.array([[1.0, 0.0, 0.0]], dtype=np.float32),
+        metadatas=[{"document_name": "lecture-b.pdf"}],
+    )
+
+    results = retriever.retrieve(
+        "selected_docs",
+        "lecture content",
+        document_names=["lecture-a.pdf"],
+    )
+
+    assert len(results) == 1
+    assert results[0]["metadata"]["document_name"] == "lecture-a.pdf"
+
+
+def test_empty_document_selection_returns_no_results(store, retriever):
+    store.create_notebook("no_selected_docs")
+    store.add_notebook_chunks(
+        "no_selected_docs",
+        "doc_a",
+        ["Lecture content."],
+        np.array([[1.0, 0.0, 0.0]], dtype=np.float32),
+        metadatas=[{"document_name": "lecture-a.pdf"}],
+    )
+
+    assert retriever.retrieve(
+        "no_selected_docs",
+        "lecture content",
+        document_names=[],
+    ) == []
+
+
 def test_notebook_isolation(store, retriever):
     store.create_notebook("ml_001")
     store.create_notebook("nlp_001")

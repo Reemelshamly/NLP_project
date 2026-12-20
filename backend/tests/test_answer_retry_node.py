@@ -18,6 +18,43 @@ class FakeGenerator:
         return self.answer
 
 
+class FakeRewriter:
+    def __init__(self):
+        self.calls = []
+
+    def rewrite_query(self, query):
+        self.calls.append(query)
+        return "refined supporting-evidence query"
+
+
+class FakeRetriever:
+    def __init__(self):
+        self.calls = []
+        self.chunks = [{
+            "id": "fresh-chunk",
+            "text": "Fresh evidence from the selected lecture.",
+            "metadata": {"document_name": "lecture.pdf"},
+        }]
+
+    def retrieve(self, notebook_id, query, top_k, document_names=None):
+        self.calls.append({
+            "notebook_id": notebook_id,
+            "query": query,
+            "top_k": top_k,
+            "document_names": document_names,
+        })
+        return self.chunks
+
+
+class FakeGrader:
+    def grade_documents(self, query, documents):
+        return {
+            "relevant_chunks": documents,
+            "irrelevant_chunks": [],
+            "needs_rewrite": False,
+        }
+
+
 @pytest.fixture
 def state():
     return {
@@ -50,6 +87,43 @@ def test_retry_preserves_retrieval_retry_count(state):
 
     assert state["retry_count"] == 1
     assert "retry_count" not in result
+
+
+def test_retry_refines_query_retrieves_and_grades_selected_sources(state):
+    generator = FakeGenerator()
+    rewriter = FakeRewriter()
+    retriever = FakeRetriever()
+    node = create_answer_retry_node(
+        generator,
+        rewriter=rewriter,
+        retriever=retriever,
+        grader=FakeGrader(),
+        top_k=7,
+    )
+    state.update({
+        "original_query": state["query"],
+        "notebook_id": "course-notebook",
+        "selected_document_names": ["lecture.pdf"],
+        "answer_evaluation": {
+            "explanation": "The answer lacked evidence for the definition.",
+            "unsupported_claims": ["It was invented."],
+        },
+    })
+
+    result = node(state)
+
+    assert "lacked evidence" in rewriter.calls[0]
+    assert "It was invented." in rewriter.calls[0]
+    assert retriever.calls == [{
+        "notebook_id": "course-notebook",
+        "query": "refined supporting-evidence query",
+        "top_k": 7,
+        "document_names": ["lecture.pdf"],
+    }]
+    assert generator.calls[0]["question"] == state["original_query"]
+    assert generator.calls[0]["chunks"] == retriever.chunks
+    assert result["retrieved_chunks"] == retriever.chunks
+    assert result["refined_query"] == "refined supporting-evidence query"
 
 
 def test_retry_exhausted(state):

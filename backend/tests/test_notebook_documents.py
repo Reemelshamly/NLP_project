@@ -1,7 +1,10 @@
 import numpy as np
 import pytest
 
-from backend.app.generation.notebook_documents import load_notebook_documents
+from backend.app.generation.notebook_documents import (
+    load_notebook_document_summaries,
+    load_notebook_documents,
+)
 from backend.app.vectorstore import ChromaStore
 
 
@@ -33,6 +36,27 @@ def test_load_selected_document_chunks_in_order(store):
     )
 
     assert documents == {"a.txt": "first chunk\n\nsecond chunk"}
+
+
+def test_load_document_summaries_include_selected_document_content(store):
+    summaries = load_notebook_document_summaries(
+        vector_store=store,
+        notebook_id="research",
+        document_names=["a.txt"],
+    )
+
+    assert len(summaries) == 1
+    assert summaries[0].startswith("a.txt: first chunk second chunk")
+    assert "other document" not in summaries[0]
+
+
+def test_load_document_summaries_reject_missing_indexed_sources(store):
+    with pytest.raises(ValueError, match="No indexed text found"):
+        load_notebook_document_summaries(
+            vector_store=store,
+            notebook_id="research",
+            document_names=["missing.txt"],
+        )
 
 
 def test_load_documents_rejects_empty_selection(store):

@@ -21,12 +21,15 @@ class FakeRetriever:
         self.chunks = chunks
         self.calls = []
 
-    def retrieve(self, notebook_id, query, top_k):
-        self.calls.append({
+    def retrieve(self, notebook_id, query, top_k, document_names=None):
+        call = {
             "notebook_id": notebook_id,
             "query": query,
             "top_k": top_k,
-        })
+        }
+        if document_names is not None:
+            call["document_names"] = document_names
+        self.calls.append(call)
         return self.chunks
 
 
@@ -107,6 +110,14 @@ def test_successful_rewrite_and_retrieval():
     assert rewriter.calls == ["original query"]
     assert retriever.calls[0]["query"] == "improved query"
     assert grader.calls[0]["query"] == "improved query"
+
+
+def test_rewrite_retrieval_is_limited_to_selected_documents():
+    node, _, retriever, _ = make_node()
+
+    node(make_state(selected_document_names=["lecture-a.pdf"]))
+
+    assert retriever.calls[0]["document_names"] == ["lecture-a.pdf"]
 
 
 def test_retry_needed_when_no_relevant_chunks():

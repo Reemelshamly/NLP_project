@@ -32,13 +32,25 @@ def test_failed_answer_routes_to_retry():
     assert route_answer_evaluation(state) == ANSWER_RETRY_ROUTE
 
 
-def test_abstention_routes_to_abstain():
+def test_abstention_retrieves_again_while_retries_remain():
     state = {
         "answer_evaluation": {
             "passed": False,
             "should_abstain": True,
         },
         "answer_retry_count": 0,
+    }
+
+    assert route_answer_evaluation(state) == ANSWER_RETRY_ROUTE
+
+
+def test_abstention_routes_to_abstain_after_retry_limit():
+    state = {
+        "answer_evaluation": {
+            "passed": False,
+            "should_abstain": True,
+        },
+        "answer_retry_count": 2,
     }
 
     assert route_answer_evaluation(state) == ANSWER_ABSTAIN_ROUTE

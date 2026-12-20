@@ -39,8 +39,10 @@ from backend.app.agents.human_approval_node import (
 
 class WorkflowState(TypedDict, total=False):
     query: str
+    original_query: str
     notebook_id: str
     document_summaries: list
+    selected_document_names: list
     query_category: str
     complexity: str
     data_source: str
@@ -129,10 +131,6 @@ def build_agent_workflow(
     )
 
     evaluation_node = create_answer_evaluation_node(answer_evaluator)
-    retry_node = create_answer_retry_node(
-        answer_generator,
-        max_retries=max_answer_retries,
-    )
     approval_node = create_human_approval_node()
 
     def classify_node(state: Dict[str, Any]) -> Dict[str, Any]:
@@ -142,6 +140,7 @@ def build_agent_workflow(
         )
         return {
             **result,
+            "original_query": state.get("original_query", state["query"]),
             "documents_available": bool(state["document_summaries"]),
         }
 
@@ -149,7 +148,7 @@ def build_agent_workflow(
         start = time.perf_counter()
 
         answer = answer_generator.generate_answer(
-            question=state["query"],
+            question=state.get("original_query", state["query"]),
             chunks=state.get("relevant_chunks", []),
         )
 
@@ -168,6 +167,18 @@ def build_agent_workflow(
 
     def timed_retry_node(state: Dict[str, Any]) -> Dict[str, Any]:
         start = time.perf_counter()
+        retry_node = create_answer_retry_node(
+            answer_generator,
+            max_retries=max_answer_retries,
+            rewriter=rewriter,
+            retriever=retriever,
+            grader=grader,
+            top_k=(
+                complex_top_k
+                if state.get("complexity") == "complex"
+                else top_k
+            ),
+        )
         result = retry_node(state)
         elapsed = time.perf_counter() - start
 
@@ -177,6 +188,12 @@ def build_agent_workflow(
 
         result["answer_retry_latencies"] = latencies
         return result
+
+    def evaluate_node(state: Dict[str, Any]) -> Dict[str, Any]:
+        return evaluation_node({
+            **state,
+            "query": state.get("original_query", state["query"]),
+        })
 
     def out_of_scope_node(state: Dict[str, Any]) -> Dict[str, Any]:
         return {
@@ -286,7 +303,7 @@ def build_agent_workflow(
     graph.add_node("rewrite", rewrite_node)
     graph.add_node("rewrite_complex", complex_rewrite_node)
     graph.add_node("generate", generate_node)
-    graph.add_node("evaluate_answer", evaluation_node)
+    graph.add_node("evaluate_answer", evaluate_node)
     graph.add_node("retry_answer", timed_retry_node)
     graph.add_node("human_approval", approval_result_node)
     graph.add_node("abstain", abstain_node)
