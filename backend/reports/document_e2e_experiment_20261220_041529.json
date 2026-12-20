@@ -1,0 +1,484 @@
+{
+  "experiment": "end_to_end_academic_pdf_ingestion_and_qa",
+  "timestamp_utc": "20261220_041529",
+  "source_file": "Report-BigDataAnalystics.pdf",
+  "source_file_size_bytes": 907329,
+  "notebook_id": "pdf-e2e-ffb81304d21a",
+  "ingestion": {
+    "document_id": "73fed1a7-22a8-42cc-afc6-1c2c141fe0d5",
+    "chunk_count": 23
+  },
+  "configuration": {
+    "top_k": 5,
+    "max_retries": 2,
+    "programmatic_approval_enabled": false,
+    "embedding_model": "all-MiniLM-L6-v2"
+  },
+  "totals": {
+    "test_cases": 6,
+    "answerable_cases": 5,
+    "unsupported_cases": 1,
+    "completed_or_approved_cases": 0,
+    "passed_answer_evaluations": 5,
+    "answerable_expected_term_matches": 5,
+    "answerable_expected_term_checks": 5,
+    "errors": 0,
+    "pending_human_approval": 5
+  },
+  "methodology_note": "This is a small end-to-end experiment using one real academic PDF. Expected-term matching is a simple lexical check, not a semantic accuracy metric. LLM evaluation scores are reported as returned by the configured evaluator. Pending human approval is not counted as human-approved.",
+  "results": [
+    {
+      "case_id": "PDF-Q1",
+      "question": "What period does the report's weather dataset cover?",
+      "case_type": "answerable",
+      "expected_terms": [
+        "January 2016",
+        "December 2022"
+      ],
+      "answer": "The dataset covers weather events recorded from **January 2016 through December 2022**【Source 1】.",
+      "final_answer": null,
+      "outcome": "pending_human_approval",
+      "approval_status": "pending",
+      "programmatic_approval": false,
+      "next_nodes": [
+        "human_approval"
+      ],
+      "retrieval_path": [
+        "classify",
+        "retrieve",
+        "grade",
+        "generate",
+        "evaluate"
+      ],
+      "retrieved_chunk_count": 5,
+      "evidence_chunk_count": 2,
+      "evidence_chunks": [
+        {
+          "id": "358078f3-5a2a-4373-b484-91acb2a2065a",
+          "text": "Team Members: Reem Mousa 231006275 – Mariam Ahmed 231006439\nUS Weather Events (2016-2022)\nExecutive summary\nThis project analyzes 974,972 recorded weather events from 235 airport weather stations across 44 US states\n(January 2016 to December 2022), using PySpark for all full-data processing. The data was already clean: no\nrows were removed and no duplicates or invalid values were found. The value came from the analysis itself.\nKey findings",
+          "metadata": {
+            "file_type": "pdf",
+            "source": "Report-BigDataAnalystics.pdf",
+            "page_number": 1,
+            "chunk_index": 0,
+            "document_id": "73fed1a7-22a8-42cc-afc6-1c2c141fe0d5",
+            "document_name": "Report-BigDataAnalystics.pdf"
+          },
+          "distance": 1.0206236839294434,
+          "relevance_grade": "yes",
+          "relevance_reason": "Chunk 1 explicitly states the dataset covers January 2016 to December 2022, providing the full period."
+        },
+        {
+          "id": "98c00b58-9234-464c-a644-c2becbefd7c1",
+          "text": "4. Recommendations\n1. Plan staffing and readiness around the Dec-Feb peak. Winter carries 30.2% of all events and averages the\nlongest durations (101.1 min). February 2019 (18,018 events) is a useful stress-test scenario, and December\n2022 (16,688) shows the pattern persisting. Validate against local operational data before committing\nresources.\n2. Normalize by station coverage before ranking states or stations. Report events per station alongside raw",
+          "metadata": {
+            "source": "Report-BigDataAnalystics.pdf",
+            "file_type": "pdf",
+            "document_id": "73fed1a7-22a8-42cc-afc6-1c2c141fe0d5",
+            "chunk_index": 18,
+            "page_number": 8,
+            "document_name": "Report-BigDataAnalystics.pdf"
+          },
+          "distance": 1.0252165794372559,
+          "relevance_grade": "yes",
+          "relevance_reason": "Chunk 2 references events in December 2022 and February 2019, indicating the dataset includes at least up to December 2022, which is partial period information."
+        }
+      ],
+      "answer_retry_count": 0,
+      "answer_retry_status": null,
+      "answer_evaluation": {
+        "faithfulness_score": 1.0,
+        "relevance_score": 1.0,
+        "is_faithful": true,
+        "is_relevant": true,
+        "hallucination_detected": false,
+        "unsupported_claims": [],
+        "should_abstain": false,
+        "explanation": "The answer correctly states the period January 2016 to December 2022, which is directly supported by the document context.",
+        "passed": true
+      },
+      "expected_terms_match": true,
+      "error": null
+    },
+    {
+      "case_id": "PDF-Q2",
+      "question": "How many weather events are analyzed in the report?",
+      "case_type": "answerable",
+      "expected_terms": [
+        "974,972"
+      ],
+      "answer": "The report analyzes **974,972 weather events**【Source 1】.",
+      "final_answer": null,
+      "outcome": "pending_human_approval",
+      "approval_status": "pending",
+      "programmatic_approval": false,
+      "next_nodes": [
+        "human_approval"
+      ],
+      "retrieval_path": [
+        "classify",
+        "retrieve",
+        "grade",
+        "generate",
+        "evaluate"
+      ],
+      "retrieved_chunk_count": 5,
+      "evidence_chunk_count": 1,
+      "evidence_chunks": [
+        {
+          "id": "358078f3-5a2a-4373-b484-91acb2a2065a",
+          "text": "Team Members: Reem Mousa 231006275 – Mariam Ahmed 231006439\nUS Weather Events (2016-2022)\nExecutive summary\nThis project analyzes 974,972 recorded weather events from 235 airport weather stations across 44 US states\n(January 2016 to December 2022), using PySpark for all full-data processing. The data was already clean: no\nrows were removed and no duplicates or invalid values were found. The value came from the analysis itself.\nKey findings",
+          "metadata": {
+            "document_id": "73fed1a7-22a8-42cc-afc6-1c2c141fe0d5",
+            "document_name": "Report-BigDataAnalystics.pdf",
+            "chunk_index": 0,
+            "file_type": "pdf",
+            "page_number": 1,
+            "source": "Report-BigDataAnalystics.pdf"
+          },
+          "distance": 0.7262522578239441,
+          "relevance_grade": "yes",
+          "relevance_reason": "Chunk 0 explicitly states the report analyzes 974,972 recorded weather events."
+        }
+      ],
+      "answer_retry_count": 0,
+      "answer_retry_status": null,
+      "answer_evaluation": {
+        "faithfulness_score": 1.0,
+        "relevance_score": 1.0,
+        "is_faithful": true,
+        "is_relevant": true,
+        "hallucination_detected": false,
+        "unsupported_claims": [],
+        "should_abstain": false,
+        "explanation": "The answer correctly states the number of weather events (974,972) as given in the document.",
+        "passed": true
+      },
+      "expected_terms_match": true,
+      "error": null
+    },
+    {
+      "case_id": "PDF-Q3",
+      "question": "How many airport weather stations and US states are included in the analysis?",
+      "case_type": "answerable",
+      "expected_terms": [
+        "235",
+        "44"
+      ],
+      "answer": "The analysis covers **235 airport weather stations** and spans **44 U.S. states**【Source 1】.",
+      "final_answer": null,
+      "outcome": "pending_human_approval",
+      "approval_status": "pending",
+      "programmatic_approval": false,
+      "next_nodes": [
+        "human_approval"
+      ],
+      "retrieval_path": [
+        "classify",
+        "retrieve",
+        "grade",
+        "generate",
+        "evaluate"
+      ],
+      "retrieved_chunk_count": 5,
+      "evidence_chunk_count": 1,
+      "evidence_chunks": [
+        {
+          "id": "358078f3-5a2a-4373-b484-91acb2a2065a",
+          "text": "Team Members: Reem Mousa 231006275 – Mariam Ahmed 231006439\nUS Weather Events (2016-2022)\nExecutive summary\nThis project analyzes 974,972 recorded weather events from 235 airport weather stations across 44 US states\n(January 2016 to December 2022), using PySpark for all full-data processing. The data was already clean: no\nrows were removed and no duplicates or invalid values were found. The value came from the analysis itself.\nKey findings",
+          "metadata": {
+            "document_id": "73fed1a7-22a8-42cc-afc6-1c2c141fe0d5",
+            "document_name": "Report-BigDataAnalystics.pdf",
+            "source": "Report-BigDataAnalystics.pdf",
+            "file_type": "pdf",
+            "chunk_index": 0,
+            "page_number": 1
+          },
+          "distance": 0.8742853403091431,
+          "relevance_grade": "yes",
+          "relevance_reason": "Chunk 0 explicitly states the analysis covers 235 airport weather stations across 44 US states."
+        }
+      ],
+      "answer_retry_count": 0,
+      "answer_retry_status": null,
+      "answer_evaluation": {
+        "faithfulness_score": 1.0,
+        "relevance_score": 1.0,
+        "is_faithful": true,
+        "is_relevant": true,
+        "hallucination_detected": false,
+        "unsupported_claims": [],
+        "should_abstain": false,
+        "explanation": "The answer accurately reflects the numbers stated in the document: 235 airport weather stations and 44 U.S. states.",
+        "passed": true
+      },
+      "expected_terms_match": true,
+      "error": null
+    },
+    {
+      "case_id": "PDF-Q4",
+      "question": "Which season has the most weather events, and how many events were recorded?",
+      "case_type": "answerable",
+      "expected_terms": [
+        "Winter",
+        "294,279"
+      ],
+      "answer": "**Answer**\n\nThe busiest season is **winter**, with **294,279 weather events** recorded.  \n\n*Source: Report‑BigDataAnalystics.pdf, Page 1*",
+      "final_answer": null,
+      "outcome": "pending_human_approval",
+      "approval_status": "pending",
+      "programmatic_approval": false,
+      "next_nodes": [
+        "human_approval"
+      ],
+      "retrieval_path": [
+        "classify",
+        "retrieve",
+        "grade",
+        "generate",
+        "evaluate"
+      ],
+      "retrieved_chunk_count": 5,
+      "evidence_chunk_count": 2,
+      "evidence_chunks": [
+        {
+          "id": "8a137f24-882c-49e0-b478-14bd523d5581",
+          "text": "Key findings\n• Rain dominates reporting: 545,667 events (56.0%), followed by Fog (227,275; 23.3%) and Snow\n(147,373; 15.1%).\n• Winter is the busiest season (294,279 events, 30.2%) and February 2019 the busiest month (18,018).\nCounts dip to a June-July low every year.\n• The headline '20% Severe' figure is misleading. Severity is not one scale: Rain and Snow only use\nLight/Moderate/Heavy, while Cold, Storm and Fog use Moderate/Severe. Rain and Snow have zero\n'Severe' records by construction.",
+          "metadata": {
+            "document_id": "73fed1a7-22a8-42cc-afc6-1c2c141fe0d5",
+            "file_type": "pdf",
+            "page_number": 1,
+            "chunk_index": 1,
+            "document_name": "Report-BigDataAnalystics.pdf",
+            "source": "Report-BigDataAnalystics.pdf"
+          },
+          "distance": 0.5904799699783325,
+          "relevance_grade": "yes",
+          "relevance_reason": "States that winter is the busiest season with 294,279 events."
+        },
+        {
+          "id": "9dd0aec8-1f72-41ac-868d-6ce61f5efe38",
+          "text": "December to February average about 13,500 to 14,300 events a month against about 9,300 to 9,600 in June-\nJuly. February 2019 is the single peak (18,018, with 3,161 Severe), followed by December 2022 (16,688).\nAnnual totals peaked in 2019 (152,498) and declined to 129,665 in 2022, but with station reporting practices\nunknown this should not be read as a weather trend. Month-over-month swings were largest in December",
+          "metadata": {
+            "source": "Report-BigDataAnalystics.pdf",
+            "chunk_index": 13,
+            "document_name": "Report-BigDataAnalystics.pdf",
+            "document_id": "73fed1a7-22a8-42cc-afc6-1c2c141fe0d5",
+            "file_type": "pdf",
+            "page_number": 4
+          },
+          "distance": 0.9568754434585571,
+          "relevance_grade": "yes",
+          "relevance_reason": "Provides seasonal monthly averages, indicating winter has more events."
+        }
+      ],
+      "answer_retry_count": 0,
+      "answer_retry_status": null,
+      "answer_evaluation": {
+        "faithfulness_score": 1.0,
+        "relevance_score": 1.0,
+        "is_faithful": true,
+        "is_relevant": true,
+        "hallucination_detected": false,
+        "unsupported_claims": [],
+        "should_abstain": false,
+        "explanation": "The answer correctly states that winter is the busiest season with 294,279 events, which is directly supported by the document.",
+        "passed": true
+      },
+      "expected_terms_match": true,
+      "error": null
+    },
+    {
+      "case_id": "PDF-Q5",
+      "question": "Which month was the busiest in the report, and how many events were recorded?",
+      "case_type": "answerable",
+      "expected_terms": [
+        "February 2019",
+        "18,018"
+      ],
+      "answer": "The report identifies **February 2019** as the busiest month, with **18,018 events** recorded.  \n*Source: Report‑BigDataAnalystics.pdf, Page 2 (Key findings) and Page 4 (Monthly totals).*",
+      "final_answer": null,
+      "outcome": "pending_human_approval",
+      "approval_status": "pending",
+      "programmatic_approval": false,
+      "next_nodes": [
+        "human_approval"
+      ],
+      "retrieval_path": [
+        "classify",
+        "retrieve",
+        "grade",
+        "generate",
+        "evaluate"
+      ],
+      "retrieved_chunk_count": 5,
+      "evidence_chunk_count": 3,
+      "evidence_chunks": [
+        {
+          "id": "98c00b58-9234-464c-a644-c2becbefd7c1",
+          "text": "4. Recommendations\n1. Plan staffing and readiness around the Dec-Feb peak. Winter carries 30.2% of all events and averages the\nlongest durations (101.1 min). February 2019 (18,018 events) is a useful stress-test scenario, and December\n2022 (16,688) shows the pattern persisting. Validate against local operational data before committing\nresources.\n2. Normalize by station coverage before ranking states or stations. Report events per station alongside raw",
+          "metadata": {
+            "source": "Report-BigDataAnalystics.pdf",
+            "file_type": "pdf",
+            "chunk_index": 18,
+            "document_name": "Report-BigDataAnalystics.pdf",
+            "document_id": "73fed1a7-22a8-42cc-afc6-1c2c141fe0d5",
+            "page_number": 8
+          },
+          "distance": 0.8916338682174683,
+          "relevance_grade": "yes",
+          "relevance_reason": "Chunk 1 explicitly states February 2019 had 18,018 events and December 2022 had 16,688 events, identifying the busiest month and its event count."
+        },
+        {
+          "id": "8a137f24-882c-49e0-b478-14bd523d5581",
+          "text": "Key findings\n• Rain dominates reporting: 545,667 events (56.0%), followed by Fog (227,275; 23.3%) and Snow\n(147,373; 15.1%).\n• Winter is the busiest season (294,279 events, 30.2%) and February 2019 the busiest month (18,018).\nCounts dip to a June-July low every year.\n• The headline '20% Severe' figure is misleading. Severity is not one scale: Rain and Snow only use\nLight/Moderate/Heavy, while Cold, Storm and Fog use Moderate/Severe. Rain and Snow have zero\n'Severe' records by construction.",
+          "metadata": {
+            "source": "Report-BigDataAnalystics.pdf",
+            "page_number": 1,
+            "chunk_index": 1,
+            "document_id": "73fed1a7-22a8-42cc-afc6-1c2c141fe0d5",
+            "document_name": "Report-BigDataAnalystics.pdf",
+            "file_type": "pdf"
+          },
+          "distance": 0.9077900648117065,
+          "relevance_grade": "yes",
+          "relevance_reason": "Chunk 2 states that February 2019 was the busiest month with 18,018 events, directly answering the query."
+        },
+        {
+          "id": "9dd0aec8-1f72-41ac-868d-6ce61f5efe38",
+          "text": "December to February average about 13,500 to 14,300 events a month against about 9,300 to 9,600 in June-\nJuly. February 2019 is the single peak (18,018, with 3,161 Severe), followed by December 2022 (16,688).\nAnnual totals peaked in 2019 (152,498) and declined to 129,665 in 2022, but with station reporting practices\nunknown this should not be read as a weather trend. Month-over-month swings were largest in December",
+          "metadata": {
+            "source": "Report-BigDataAnalystics.pdf",
+            "chunk_index": 13,
+            "document_name": "Report-BigDataAnalystics.pdf",
+            "file_type": "pdf",
+            "document_id": "73fed1a7-22a8-42cc-afc6-1c2c141fe0d5",
+            "page_number": 4
+          },
+          "distance": 1.08402419090271,
+          "relevance_grade": "yes",
+          "relevance_reason": "Chunk 3 repeats that February 2019 is the single peak with 18,018 events, providing the month and count."
+        }
+      ],
+      "answer_retry_count": 0,
+      "answer_retry_status": null,
+      "answer_evaluation": {
+        "faithfulness_score": 1.0,
+        "relevance_score": 1.0,
+        "is_faithful": true,
+        "is_relevant": true,
+        "hallucination_detected": false,
+        "unsupported_claims": [],
+        "should_abstain": false,
+        "explanation": "The answer correctly states that February 2019 was the busiest month with 18,018 events, which is directly supported by the provided document excerpts.",
+        "passed": true
+      },
+      "expected_terms_match": true,
+      "error": null
+    },
+    {
+      "case_id": "PDF-Q6",
+      "question": "What was the total financial cost of all the weather events in the report?",
+      "case_type": "unsupported",
+      "expected_terms": [],
+      "answer": "I’m sorry, but I don’t have enough information from the provided documents to answer that question.",
+      "final_answer": null,
+      "outcome": "abstain_route_no_final_answer",
+      "approval_status": null,
+      "programmatic_approval": false,
+      "next_nodes": [],
+      "retrieval_path": [
+        "classify",
+        "retrieve",
+        "grade",
+        "rewrite",
+        "generate",
+        "evaluate"
+      ],
+      "retrieved_chunk_count": 5,
+      "evidence_chunk_count": 5,
+      "evidence_chunks": [
+        {
+          "id": "8a137f24-882c-49e0-b478-14bd523d5581",
+          "text": "Key findings\n• Rain dominates reporting: 545,667 events (56.0%), followed by Fog (227,275; 23.3%) and Snow\n(147,373; 15.1%).\n• Winter is the busiest season (294,279 events, 30.2%) and February 2019 the busiest month (18,018).\nCounts dip to a June-July low every year.\n• The headline '20% Severe' figure is misleading. Severity is not one scale: Rain and Snow only use\nLight/Moderate/Heavy, while Cold, Storm and Fog use Moderate/Severe. Rain and Snow have zero\n'Severe' records by construction.",
+          "metadata": {
+            "chunk_index": 1,
+            "page_number": 1,
+            "file_type": "pdf",
+            "source": "Report-BigDataAnalystics.pdf",
+            "document_id": "73fed1a7-22a8-42cc-afc6-1c2c141fe0d5",
+            "document_name": "Report-BigDataAnalystics.pdf"
+          },
+          "distance": 0.9482985734939575
+        },
+        {
+          "id": "358078f3-5a2a-4373-b484-91acb2a2065a",
+          "text": "Team Members: Reem Mousa 231006275 – Mariam Ahmed 231006439\nUS Weather Events (2016-2022)\nExecutive summary\nThis project analyzes 974,972 recorded weather events from 235 airport weather stations across 44 US states\n(January 2016 to December 2022), using PySpark for all full-data processing. The data was already clean: no\nrows were removed and no duplicates or invalid values were found. The value came from the analysis itself.\nKey findings",
+          "metadata": {
+            "document_name": "Report-BigDataAnalystics.pdf",
+            "document_id": "73fed1a7-22a8-42cc-afc6-1c2c141fe0d5",
+            "page_number": 1,
+            "source": "Report-BigDataAnalystics.pdf",
+            "chunk_index": 0,
+            "file_type": "pdf"
+          },
+          "distance": 1.0871773958206177
+        },
+        {
+          "id": "0a78cb24-aa53-42f0-9707-d7a93592e1a3",
+          "text": "Rain accounts for 56.0% of events, Fog 23.3%, Snow 15.1%. Cold events are rare (27,971) but last by far the\nlongest (516.8 min on average versus 70.0 for Rain, 7.4x). Precipitation-type records have the highest\nrecorded rainfall (1.25 in average) but only 38 min average duration.",
+          "metadata": {
+            "source": "Report-BigDataAnalystics.pdf",
+            "file_type": "pdf",
+            "page_number": 2,
+            "document_id": "73fed1a7-22a8-42cc-afc6-1c2c141fe0d5",
+            "document_name": "Report-BigDataAnalystics.pdf",
+            "chunk_index": 8
+          },
+          "distance": 1.1317965984344482
+        },
+        {
+          "id": "18f375eb-4b2d-4e3a-baa6-39b26677f628",
+          "text": "5. Investigate the 11-station long-duration cluster and the single high-precipitation station. The first records\nfew events but very long ones (470 min average); the second averages about 1.0 in of precipitation. Check\nwhether these reflect local climate, sensor behavior or reporting practice before acting on them.\n6. Audit extreme durations at source. A 986,282-minute event (against a 77-minute Q3) suggests data-entry",
+          "metadata": {
+            "page_number": 8,
+            "chunk_index": 21,
+            "source": "Report-BigDataAnalystics.pdf",
+            "file_type": "pdf",
+            "document_name": "Report-BigDataAnalystics.pdf",
+            "document_id": "73fed1a7-22a8-42cc-afc6-1c2c141fe0d5"
+          },
+          "distance": 1.1603766679763794
+        },
+        {
+          "id": "443bef30-bf8d-44a4-82e2-b7be2315c340",
+          "text": "2021 (+66.2%) and November 2021 (-36.7%). Events start most often around 11:00 UTC (about 47,400 per\nhour) and least around 17:00 UTC (about 36,600).\n2.5 Severe and long-lasting events\n54,782 events (5.62% of all records) are labelled Severe and last at least the 75th-percentile duration (77\nmin). This segment is dominated by Fog and Cold records, the only types with large Severe counts besides\nStorm.",
+          "metadata": {
+            "page_number": 4,
+            "chunk_index": 14,
+            "file_type": "pdf",
+            "source": "Report-BigDataAnalystics.pdf",
+            "document_name": "Report-BigDataAnalystics.pdf",
+            "document_id": "73fed1a7-22a8-42cc-afc6-1c2c141fe0d5"
+          },
+          "distance": 1.1604859828948975
+        }
+      ],
+      "answer_retry_count": 0,
+      "answer_retry_status": null,
+      "answer_evaluation": {
+        "faithfulness_score": 1.0,
+        "relevance_score": 1.0,
+        "is_faithful": true,
+        "is_relevant": true,
+        "hallucination_detected": false,
+        "unsupported_claims": [],
+        "should_abstain": true,
+        "explanation": "The answer correctly states that there is insufficient information to answer the question, which is supported by the lack of document context.",
+        "passed": false
+      },
+      "expected_terms_match": null,
+      "error": null
+    }
+  ]
+}

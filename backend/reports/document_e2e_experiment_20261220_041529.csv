@@ -1,0 +1,12 @@
+﻿case_id,question,case_type,answer,outcome,approval_status,programmatic_approval,retrieved_chunk_count,evidence_chunk_count,answer_retry_count,answer_retry_status,evaluation_passed,faithfulness_score,relevance_score,should_abstain,expected_terms_match,retrieval_path,error
+PDF-Q1,What period does the report's weather dataset cover?,answerable,The dataset covers weather events recorded from **January 2016 through December 2022**【Source 1】.,pending_human_approval,pending,False,5,2,0,,True,1.0,1.0,False,True,classify -> retrieve -> grade -> generate -> evaluate,
+PDF-Q2,How many weather events are analyzed in the report?,answerable,"The report analyzes **974,972 weather events**【Source 1】.",pending_human_approval,pending,False,5,1,0,,True,1.0,1.0,False,True,classify -> retrieve -> grade -> generate -> evaluate,
+PDF-Q3,How many airport weather stations and US states are included in the analysis?,answerable,The analysis covers **235 airport weather stations** and spans **44 U.S. states**【Source 1】.,pending_human_approval,pending,False,5,1,0,,True,1.0,1.0,False,True,classify -> retrieve -> grade -> generate -> evaluate,
+PDF-Q4,"Which season has the most weather events, and how many events were recorded?",answerable,"**Answer**
+
+The busiest season is **winter**, with **294,279 weather events** recorded.
+
+*Source: Report‑BigDataAnalystics.pdf, Page 1*",pending_human_approval,pending,False,5,2,0,,True,1.0,1.0,False,True,classify -> retrieve -> grade -> generate -> evaluate,
+PDF-Q5,"Which month was the busiest in the report, and how many events were recorded?",answerable,"The report identifies **February 2019** as the busiest month, with **18,018 events** recorded.
+*Source: Report‑BigDataAnalystics.pdf, Page 2 (Key findings) and Page 4 (Monthly totals).*",pending_human_approval,pending,False,5,3,0,,True,1.0,1.0,False,True,classify -> retrieve -> grade -> generate -> evaluate,
+PDF-Q6,What was the total financial cost of all the weather events in the report?,unsupported,"I’m sorry, but I don’t have enough information from the provided documents to answer that question.",abstain_route_no_final_answer,,False,5,5,0,,False,1.0,1.0,True,,classify -> retrieve -> grade -> rewrite -> generate -> evaluate,

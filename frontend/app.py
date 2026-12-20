@@ -1046,7 +1046,10 @@ else:
                             query=prompt,
                             notebook_id=active_notebook,
                             thread_id=graph_thread,
+<<<<<<< HEAD
                             document_summaries=document_summaries,
+=======
+>>>>>>> 338517edd9efe1d04fc0e963966d0c0be2dd771b
                             selected_document_names=list(selected_sources),
                         )
                     except Exception as exc:  # noqa: BLE001
