@@ -144,7 +144,8 @@ class ChromaStore:
 
     def list_documents(self, notebook_id: str) -> List[str]:
         """
-        Return unique document IDs belonging to a notebook.
+        Return unique document names belonging to a notebook.
+        Falls back to document IDs when names are not stored in metadata.
         """
 
         collection = self.get_notebook(notebook_id)
@@ -153,13 +154,16 @@ class ChromaStore:
             include=["metadatas"]
         )
 
-        document_ids = {
-            metadata["document_id"]
+        document_names = {
+            metadata.get("document_name")
+            or metadata.get("source")
+            or metadata.get("document_id")
             for metadata in results["metadatas"]
-            if metadata and "document_id" in metadata
+            if metadata
         }
+        document_names.discard(None)
 
-        return sorted(document_ids)
+        return sorted(document_names)
 
     def delete_notebook(self, notebook_id: str) -> None:
         """

@@ -1,0 +1,50 @@
+Retrieval-Augmented Generation: Retrieval and Evaluation
+Original demonstration lecture notes
+
+Retrieval-augmented generation (RAG) combines document search with language
+generation. The system first searches a collection for passages related to a
+question, then gives selected passages to a language model as context. The
+answer should be supported by that context rather than presented as if it were
+verified course material when no evidence was retrieved.
+
+Before indexing, long documents are divided into chunks. Small chunks can be
+precise but may omit definitions that depend on nearby sentences. Large
+chunks preserve more context but can include irrelevant material and consume
+more of the model's context window. A small overlap between adjacent chunks
+can preserve ideas that cross a chunk boundary. Chunking should be tested on
+the actual documents and questions.
+
+Dense retrieval embeds the question and document chunks, then finds chunks
+whose vectors are similar. It can match related wording, but may overlook an
+exact term or identifier. BM25 is a sparse keyword-ranking method. It rewards
+query terms that occur in a document while accounting for term frequency and
+how common each term is across the collection. BM25 is useful for exact
+vocabulary but may miss a semantic match expressed with different words.
+
+Hybrid retrieval combines dense and BM25 candidate rankings. One approach is
+reciprocal rank fusion: each candidate receives a contribution based on its
+rank in each result list, and the contributions are added. Rank fusion avoids
+assuming that raw scores from different retrieval methods share the same
+scale. A reranker can then score each question-passage pair and reorder the
+shortlist by estimated relevance.
+
+Retrieval metrics need a labeled set of questions and relevant passages.
+Precision at K is the fraction of the top K retrieved passages that are
+relevant. Recall at K is the fraction of all labeled relevant passages found
+within the top K. Mean reciprocal rank (MRR) averages the reciprocal rank of
+the first relevant passage for each question. These metrics measure different
+properties; a system can have good precision while missing other relevant
+passages.
+
+Answer evaluation is separate from retrieval evaluation. Relevance asks
+whether the answer addresses the question. Faithfulness asks whether its
+claims are supported by the supplied passages. Groundedness review should
+also inspect citations and unsupported claims. A fluent answer is not
+sufficient evidence of correctness.
+
+An agentic workflow can respond to weak retrieval by grading passages,
+rewriting the search query, and retrieving again. The retry count must be
+bounded so that a difficult question cannot cause an endless loop. Generated
+answers can also be evaluated and retried or withheld when they fail the
+quality checks. A human reviewer may approve or reject an answer before it is
+treated as final.

@@ -74,7 +74,7 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-SECTIONS = ["Chat", "Sources", "Study tools", "Knowledge map"]
+SECTIONS = ["Chat", "Sources", "Study tools"]
 CATEGORIES = ["Course", "Lecture Notes", "Exam Prep", "Other"]
 SUGGESTED_PROMPTS = [
     "Summarize this lecture and list the key takeaways",
@@ -413,6 +413,51 @@ def _queue_prompt(text: str) -> None:
     st.session_state.queued_prompt = text
 
 
+def _delete_single_notebook(idx: int) -> None:
+    """Delete one notebook from ChromaDB and session state."""
+    nb_name = st.session_state.notebooks[idx]["name"]
+    try:
+        store = ctx_graph.vector_store if ctx_graph is not None else get_vector_store()
+        store.delete_notebook(nb_name)
+    except Exception as exc:  # noqa: BLE001
+        st.error(f"Could not delete “{nb_name}”: {exc}")
+        return
+    _remove_notebook_from_state(idx, nb_name)
+
+
+def _delete_selected_notebooks() -> None:
+    """Delete all notebooks currently in the delete_selection set."""
+    to_delete = sorted(st.session_state.delete_selection, reverse=True)
+    for idx in to_delete:
+        nb_name = st.session_state.notebooks[idx]["name"]
+        try:
+            store = ctx_graph.vector_store if ctx_graph is not None else get_vector_store()
+            store.delete_notebook(nb_name)
+        except Exception as exc:  # noqa: BLE001
+            st.error(f"Could not delete “{nb_name}”: {exc}")
+            continue
+        _remove_notebook_from_state(idx, nb_name)
+
+
+def _remove_notebook_from_state(idx: int, nb_name: str) -> None:
+    """Remove a notebook from all session_state dicts and fix active index."""
+    st.session_state.notebooks.pop(idx)
+    st.session_state.sources_by_notebook.pop(nb_name, None)
+    st.session_state.selected_sources_by_notebook.pop(nb_name, None)
+    st.session_state.messages_by_notebook.pop(nb_name, None)
+    st.session_state.thread_titles.pop(nb_name, None)
+    st.session_state.thread_epoch.pop(nb_name, None)
+    st.session_state.study_outputs_by_notebook.pop(nb_name, None)
+
+    # Fix active index if it pointed at a deleted notebook or is now out of range.
+    active = st.session_state.active_notebook_idx
+    if active == idx or active >= len(st.session_state.notebooks):
+        st.session_state.active_notebook_idx = 0
+        st.session_state.current_view = "library"
+
+    st.toast(f"Deleted “{nb_name}”.")
+
+
 def _chunk_sources(chunks: List[Dict[str, Any]]) -> List[str]:
     labels: List[str] = []
     for chunk in chunks[:5]:
@@ -731,6 +776,24 @@ if st.session_state.current_view == "library":
         if st.button("Create notebook", key="create-nb-btn", type="primary", use_container_width=True):
             create_notebook_dialog()
 
+    # Delete selected notebooks
+    if "delete_selection" not in st.session_state:
+        st.session_state.delete_selection = set()
+    if st.session_state.delete_selection:
+        sel_names = [st.session_state.notebooks[i]["name"] for i in sorted(st.session_state.delete_selection)]
+        d1, d2, d3 = st.columns([2, 6, 2])
+        with d1:
+            st.markdown(f"**{len(sel_names)} selected**")
+        with d2:
+            if st.button("Delete all", key="sel-all", use_container_width=True, type="primary"):
+                st.session_state.delete_selection = {i for i in range(len(st.session_state.notebooks))}
+                st.rerun()
+        with d3:
+            if st.button("Delete selected", key="del-sel", use_container_width=True, type="secondary"):
+                _delete_selected_notebooks()
+                st.session_state.delete_selection = set()
+                st.rerun()
+
     if not st.session_state.notebooks:
         empty_state(
             "✳",
@@ -772,6 +835,13 @@ if st.session_state.current_view == "library":
         for pos, (i, nb) in enumerate(visible):
             n_src = len(st.session_state.sources_by_notebook.get(nb["name"], []))
             with cols[pos % 3]:
+                is_sel = i in st.session_state.delete_selection
+                sel = st.checkbox("Select", key=f"del-chk-{i}", value=is_sel, label_visibility="collapsed")
+                if sel != is_sel:
+                    if sel:
+                        st.session_state.delete_selection.add(i)
+                    else:
+                        st.session_state.delete_selection.discard(i)
                 with st.container(border=True, key=f"nbcard-{(nb['tags'][0] if nb['tags'] else 'other').lower()}-{i}"):
                     tags = "".join(f'<span class="tag">{escape(t)}</span>' for t in nb["tags"])
                     st.markdown(
@@ -781,7 +851,7 @@ if st.session_state.current_view == "library":
                         f'<div class="nb-preview">{escape(nb["preview"])}</div>',
                         unsafe_allow_html=True,
                     )
-                    b1, b2 = st.columns(2)
+                    b1, b2, b3 = st.columns(3)
                     b1.button(
                         "Open",
                         key=f"open-ws-{i}",
@@ -796,6 +866,13 @@ if st.session_state.current_view == "library":
                         use_container_width=True,
                         on_click=_open_notebook,
                         args=(i, "Sources"),
+                    )
+                    b3.button(
+                        "Delete",
+                        key=f"del-nb-{i}",
+                        use_container_width=True,
+                        on_click=_delete_single_notebook,
+                        args=(i,),
                     )
 
 # ---------------------------------------------------------------------------
@@ -1304,12 +1381,3 @@ else:
                                             st.markdown(f"- {point}")
                                     else:
                                         st.caption("None identified.")
-
-    # ----------------------------------------------------------- KNOWLEDGE MAP
-    else:
-        empty_state(
-            "⌘",
-            "Knowledge map is coming soon",
-            "This view will show how concepts connect across your documents. "
-            "For now, use Chat to explore them.",
-        )
