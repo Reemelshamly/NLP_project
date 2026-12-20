@@ -19,6 +19,7 @@ data/processed/
 # ChromaDB generated data
 backend/data/chroma_db/
 backend/data/chroma_test/
+backend/data/sample_demo_chroma/
 
 # Model weights and downloaded models
 *.bin

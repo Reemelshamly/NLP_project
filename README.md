@@ -588,6 +588,37 @@ When an answer passes evaluation, LangGraph pauses at a human-approval
 The current checkpointer is in-memory, so a pending approval will not survive
 a server restart.
 
+### Repeatable sample-corpus demo
+
+`data/sample_documents/` contains two original TXT lecture-note handouts
+covering NLP foundations and RAG retrieval/evaluation. They were written for
+this project and contain no third-party excerpts. This small corpus is for
+demonstration, not a representative evaluation benchmark.
+
+From the project root, run:
+
+```bash
+python -m backend.run_sample_demo
+```
+
+The script recreates only the dedicated `contexta_sample_demo` collection in
+`backend/data/sample_demo_chroma/`, indexes both notes, checks the stored chunk
+count, and runs a retrieval query. It does not require an LLM API key. The
+first run may download the configured sentence-transformer model.
+
+To demo the UI, start Streamlit, create a notebook, and upload the two TXT files
+from `data/sample_documents/`. Try these route examples:
+
+- Document retrieval: “How is lemmatization different from stemming?”
+- Complex document question: “Compare dense retrieval and BM25, and explain
+  what a reranker adds.”
+- General conversation: “What is a good way to study these notes?”
+- Clarification: “Can you explain this?”
+- Out of scope: “What is tomorrow’s weather?”
+
+For the HITL demonstration, ask a document question that passes answer
+evaluation. The UI pauses for approval; approve or reject to resume the graph.
+
 Install the project requirements, then run from the project root:
 
 ```bash

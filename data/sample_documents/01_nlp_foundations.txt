@@ -1,0 +1,43 @@
+Introductory Natural Language Processing
+Original demonstration lecture notes
+
+Natural language processing (NLP) studies methods that help computers work
+with human language. An NLP system may classify a message, identify names,
+translate a sentence, or retrieve a passage that answers a question. Language
+is variable: people use different words for similar ideas, and the same word
+can have different meanings in different sentences.
+
+Tokenization divides text into units for later processing. A unit may be a
+word, subword, character, or sentence. Word tokenization is easy to inspect,
+but punctuation, contractions, and languages without spaces require additional
+rules. Subword tokenizers can represent unfamiliar words as combinations of
+known pieces.
+
+Normalization makes superficial text differences more consistent. A pipeline
+might standardize whitespace or letter case, while preserving information
+needed by the task. Removing every punctuation mark or every common word is
+not always helpful: punctuation can change meaning, and a frequent word can
+still matter to a question.
+
+Stemming and lemmatization both reduce related word forms, but they do so
+differently. A stemmer applies simple rules and may produce a fragment that is
+not a dictionary word. A lemmatizer uses vocabulary and grammatical context
+to select a base form. For example, a stemmer may trim the ending from
+"studies", while a lemmatizer aims to map it to "study". The best choice
+depends on the language and application.
+
+A bag-of-words representation records which terms occur in a document without
+preserving their order. Term frequency–inverse document frequency (TF-IDF)
+gives more weight to terms that are frequent in one document but uncommon
+across the collection. These methods are useful baselines for keyword search,
+but they may miss a match when a question and passage use different words.
+
+An embedding maps a text unit to a numeric vector. Similarity between vectors
+can help retrieve passages that express related ideas even when their wording
+differs. Embeddings do not prove that two passages mean exactly the same
+thing; the retrieved text still needs to be checked against the question.
+
+For a document question-answering system, preprocessing choices affect every
+later stage. Good tokenization and text cleanup preserve the evidence that
+retrieval and answer generation need. Evaluation should therefore use examples
+from the target course materials, not only isolated sentences.
