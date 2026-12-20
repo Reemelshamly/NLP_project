@@ -8,7 +8,12 @@ from backend.app.graph.build_graph import (
 
 
 class FakeClassifier:
-    def classify_query(self, query, document_summaries):
+    def classify_query(
+        self,
+        query,
+        document_summaries,
+        selected_document_names=None,
+    ):
         return {
             "query_category": "DOCUMENT_QUERY",
             "complexity": "simple",

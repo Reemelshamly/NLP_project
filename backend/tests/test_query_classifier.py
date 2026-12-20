@@ -103,6 +103,27 @@ def test_document_summaries_are_included_in_prompt(document_summaries):
     assert "What is FastAPI?" in user_message
 
 
+def test_selected_filenames_are_distinct_from_summary_content():
+    llm = FakeLLM(json.dumps({
+        "query_category": DOCUMENT_QUERY,
+        "complexity": "simple",
+        "data_source": "uploaded_documents",
+        "reason": "The selected course material is relevant.",
+    }))
+    classifier = QueryClassifier(llm)
+
+    classifier.classify_query(
+        "What does this lecture explain?",
+        ["Course content excerpt: neural networks."],
+        selected_document_names=["lecture-1.pdf"],
+    )
+
+    user_message = llm.received_messages[1]["content"]
+    assert "Course content excerpt: neural networks." in user_message
+    assert "lecture-1.pdf" in user_message
+    assert "filenames identify selected documents only" in user_message
+
+
 def test_classifier_uses_system_and_user_messages(document_summaries):
     llm = FakeLLM(json.dumps({
         "query_category": DOCUMENT_QUERY,

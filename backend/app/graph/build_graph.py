@@ -151,19 +151,8 @@ class ContextaGraph:
     def _classify_node(self, state: Dict[str, Any]) -> Dict[str, Any]:
         query = state.get("query", "")
         summaries = state.get("document_summaries", [])
-<<<<<<< HEAD
-        result = self.query_classifier.classify_query(query, summaries)
-        selected_document_names = state.get("selected_document_names")
-        documents_available = (
-            bool(selected_document_names)
-            if selected_document_names is not None
-            else bool(summaries)
-        )
-=======
         document_names = state.get("selected_document_names", [])
 
-        # Preserve compatibility with existing two-argument fake
-        # classifiers used in graph tests when no filenames are supplied.
         if document_names:
             result = self.query_classifier.classify_query(
                 query,
@@ -180,7 +169,6 @@ class ContextaGraph:
         # selected a document. The actual content is checked by retrieval.
         documents_available = bool(summaries or document_names)
 
->>>>>>> 338517edd9efe1d04fc0e963966d0c0be2dd771b
         classification_state = {
             **result,
             "documents_available": documents_available,
@@ -322,25 +310,17 @@ class ContextaGraph:
 
 
     def _evaluate_node(self, state: Dict[str, Any]) -> Dict[str, Any]:
-<<<<<<< HEAD
-        node = create_answer_evaluation_node(evaluator=self.answer_evaluator)
+        node = create_answer_evaluation_node(
+            evaluator=self.answer_evaluator
+        )
         evaluation_state = {
             **state,
             "query": state.get("original_query") or state.get("query", ""),
         }
         result = node(evaluation_state)
-        path = list(_ensure_list(state.get("retrieval_path")))
-=======
-        node = create_answer_evaluation_node(
-            evaluator=self.answer_evaluator
-        )
-
-        result = node(state)
-
         path = list(
             _ensure_list(state.get("retrieval_path"))
         )
->>>>>>> 338517edd9efe1d04fc0e963966d0c0be2dd771b
         path.append(N_EVALUATE)
 
         return {
@@ -364,7 +344,6 @@ class ContextaGraph:
             grader=self.relevance_grader,
             top_k=top_k,
         )
-<<<<<<< HEAD
         result = node(state)
         path = list(_ensure_list(state.get("retrieval_path")))
         path.extend(
@@ -393,27 +372,10 @@ class ContextaGraph:
             "retrieval_path": path,
         }
 
-    def _human_approval_node(self, state: Dict[str, Any]) -> Dict[str, Any]:
-=======
-
-        result = node(state)
-
-        path = list(
-            _ensure_list(state.get("retrieval_path"))
-        )
-        path.append(N_RETRY)
-
-        return {
-            **state,
-            **result,
-            "retrieval_path": path,
-        }
-
     def _human_approval_node(
         self,
         state: Dict[str, Any],
     ) -> Dict[str, Any]:
->>>>>>> 338517edd9efe1d04fc0e963966d0c0be2dd771b
         decision = interrupt({
             "type": "answer_approval",
             "message": "Approve or reject the generated answer.",
@@ -547,14 +509,11 @@ class ContextaGraph:
 
         if status in ("success", "not_needed"):
             return N_GENERATE
-<<<<<<< HEAD
+
         if status == "retry_needed":
             return N_REWRITE
-        # Max retries reached or no improvement -> let answer evaluation decide.
-=======
 
-        # Max retries reached or no improvement: proceed with what we have.
->>>>>>> 338517edd9efe1d04fc0e963966d0c0be2dd771b
+        # Max retries reached or no improvement -> let answer evaluation decide.
         return N_GENERATE
 
     def _route_after_evaluate(self, state: Dict[str, Any]) -> str:
@@ -567,12 +526,8 @@ class ContextaGraph:
         status = state.get("answer_retry_status")
 
         if status == "exhausted":
-<<<<<<< HEAD
             return N_ABSTAIN
-=======
-            return "answer_abstain"
 
->>>>>>> 338517edd9efe1d04fc0e963966d0c0be2dd771b
         return N_EVALUATE
 
     # ------------------------------------------------------------------
@@ -593,14 +548,7 @@ class ContextaGraph:
         builder.add_node(N_GENERATE, self._generate_node)
         builder.add_node(N_EVALUATE, self._evaluate_node)
         builder.add_node(N_RETRY, self._retry_node)
-<<<<<<< HEAD
         builder.add_node(N_ABSTAIN, self._abstain_node)
-        builder.add_node(N_HUMAN_APPROVAL, self._human_approval_node)
-        builder.add_node(N_GENERAL_CONVERSATION, self._general_conversation_node)
-        builder.add_node(N_DOCUMENTS_REQUIRED, self._documents_required_node)
-        builder.add_node(N_OUT_OF_SCOPE, self._out_of_scope_node)
-        builder.add_node(N_CLARIFICATION, self._clarification_node)
-=======
         builder.add_node(
             N_HUMAN_APPROVAL,
             self._human_approval_node,
@@ -621,7 +569,6 @@ class ContextaGraph:
             N_CLARIFICATION,
             self._clarification_node,
         )
->>>>>>> 338517edd9efe1d04fc0e963966d0c0be2dd771b
 
         builder.set_entry_point(N_CLASSIFY)
 
@@ -653,11 +600,7 @@ class ContextaGraph:
             },
         )
 
-<<<<<<< HEAD
         # Rewrite and re-retrieve until relevance is adequate or retries expire.
-=======
-        # Rewrite -> generation.
->>>>>>> 338517edd9efe1d04fc0e963966d0c0be2dd771b
         builder.add_conditional_edges(
             N_REWRITE,
             self._route_after_rewrite,
@@ -704,10 +647,6 @@ class ContextaGraph:
     # ------------------------------------------------------------------
     # Public run entrypoint
     # ------------------------------------------------------------------
-<<<<<<< HEAD
-=======
-
->>>>>>> 338517edd9efe1d04fc0e963966d0c0be2dd771b
     def run(
         self,
         query: str,
@@ -721,7 +660,6 @@ class ContextaGraph:
         if thread_id is None:
             thread_id = f"notebook-{notebook_id}"
 
-<<<<<<< HEAD
         if selected_document_names is not None and (
             not isinstance(selected_document_names, list)
             or any(
@@ -734,24 +672,13 @@ class ContextaGraph:
             )
 
         config = {"configurable": {"thread_id": thread_id}}
-=======
-        config = {
-            "configurable": {
-                "thread_id": thread_id,
-            }
-        }
->>>>>>> 338517edd9efe1d04fc0e963966d0c0be2dd771b
 
         initial_state: Dict[str, Any] = {
             "query": query,
             "original_query": query,
             "notebook_id": notebook_id,
             "document_summaries": document_summaries or [],
-<<<<<<< HEAD
             "selected_document_names": selected_document_names,
-=======
-            "selected_document_names": selected_document_names or [],
->>>>>>> 338517edd9efe1d04fc0e963966d0c0be2dd771b
             "retrieval_path": [],
             "retry_count": 0,
             "answer_retry_count": 0,

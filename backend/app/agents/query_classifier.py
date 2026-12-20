@@ -133,16 +133,12 @@ class QueryClassifier:
             {
                 "role": "user",
                 "content": (
-<<<<<<< HEAD
                     f"Selected document summaries and excerpts:\n"
                     f"{summaries_text}\n\n"
-=======
-                    f"Uploaded document summaries:\n{summaries_text}\n\n"
                     f"Selected document filenames:\n{document_names_text}\n\n"
                     "Important: filenames identify selected documents only. "
                     "They do not describe document contents. Do not infer "
                     "facts from filenames.\n\n"
->>>>>>> 338517edd9efe1d04fc0e963966d0c0be2dd771b
                     f"User query:\n{query.strip()}"
                 ),
             },
