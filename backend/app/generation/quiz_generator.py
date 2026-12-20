@@ -1,12 +1,12 @@
 
-"""Document-grounded multiple-choice quiz generation."""
+"""Document-grounded multiple-choice and true/false quiz generation."""
 
 import json
 from typing import Any, Dict, List
 
 
 class QuizGenerator:
-    """Generate and validate multiple-choice quizzes using an injected LLM."""
+    """Generate and validate quizzes using an injected LLM."""
 
     def __init__(self, llm_client: Any):
         if llm_client is None or not callable(
@@ -22,21 +22,40 @@ class QuizGenerator:
         self,
         text: str,
         num_questions: int,
+        question_type: str,
     ) -> List[Dict[str, str]]:
         """Build structured quiz-generation prompts."""
 
+        if question_type == "true_false":
+            question_type_label = "true/false"
+            question_guidance = (
+                "Create true/false questions and write each as a factual statement that can be "
+                "judged true or false. Every question must have the options "
+                '["True", "False"] and one correct answer.'
+            )
+            options_json = '["True", "False"]'
+            correct_answer_json = '"True" or "False"'
+        else:
+            question_type_label = "multiple-choice"
+            question_guidance = (
+                "Create clear, unambiguous multiple-choice questions. "
+                "Each question must have exactly four distinct options "
+                "and exactly one correct answer."
+            )
+            options_json = '["Option A", "Option B", "Option C", "Option D"]'
+            correct_answer_json = '"Option A"'
+
         system_prompt = (
-            "You are an educational quiz-generation assistant. "
+            "You are an educational quiz-generation assistant helping "
+            "university students study. "
             "Generate questions using only the supplied document. "
             "Do not invent facts or use outside knowledge. "
-            "Create clear, unambiguous multiple-choice questions. "
-            "Each question must have exactly four distinct options "
-            "and exactly one correct answer. "
+            f"{question_guidance} "
             "Return valid JSON only, without Markdown fences."
         )
 
         user_prompt = f"""
-Create exactly {num_questions} multiple-choice questions
+Create exactly {num_questions} {question_type_label} questions
 based on the following document.
 
 Return JSON in this exact structure:
@@ -45,13 +64,8 @@ Return JSON in this exact structure:
     "questions": [
         {{
             "question": "Question text",
-            "options": [
-                "Option A",
-                "Option B",
-                "Option C",
-                "Option D"
-            ],
-            "correct_answer": "Option A",
+            "options": {options_json},
+            "correct_answer": {correct_answer_json},
             "explanation": "Explanation based on the document."
         }}
     ]
@@ -70,6 +84,7 @@ Document:
         self,
         data: Any,
         expected_count: int,
+        question_type: str,
     ) -> List[Dict[str, Any]]:
         """Validate the generated quiz structure and its answers."""
 
@@ -99,15 +114,21 @@ Document:
             options = item.get("options")
             correct_answer = item.get("correct_answer")
             explanation = item.get("explanation")
+            expected_options = 2 if question_type == "true_false" else 4
+            expected_options_word = "two" if expected_options == 2 else "four"
 
             if not isinstance(question, str) or not question.strip():
                 raise ValueError(
                     f"Question {index + 1} has invalid question text"
                 )
 
-            if not isinstance(options, list) or len(options) != 4:
+            if (
+                not isinstance(options, list)
+                or len(options) != expected_options
+            ):
                 raise ValueError(
-                    f"Question {index + 1} must have exactly four options"
+                    f"Question {index + 1} must have exactly "
+                    f"{expected_options_word} options"
                 )
 
             if any(
@@ -120,9 +141,17 @@ Document:
 
             normalized_options = [option.strip() for option in options]
 
-            if len(set(normalized_options)) != 4:
+            if len(set(normalized_options)) != expected_options:
                 raise ValueError(
                     f"Question {index + 1} has duplicate options"
+                )
+
+            if (
+                question_type == "true_false"
+                and set(normalized_options) != {"True", "False"}
+            ):
+                raise ValueError(
+                    f"Question {index + 1} must use 'True' and 'False' options"
                 )
 
             if (
@@ -151,8 +180,9 @@ Document:
         self,
         text: str,
         num_questions: int = 5,
+        question_type: str = "multiple_choice",
     ) -> List[Dict[str, Any]]:
-        """Generate a validated multiple-choice quiz from document text."""
+        """Generate a validated quiz from document text."""
 
         if not isinstance(text, str) or not text.strip():
             raise ValueError("text must be a non-empty string")
@@ -166,7 +196,18 @@ Document:
         if num_questions <= 0:
             raise ValueError("num_questions must be greater than zero")
 
-        messages = self._build_messages(text, num_questions)
+        if not isinstance(question_type, str):
+            raise TypeError("question_type must be a string")
+        if question_type not in {"multiple_choice", "true_false"}:
+            raise ValueError(
+                "question_type must be 'multiple_choice' or 'true_false'"
+            )
+
+        messages = self._build_messages(
+            text,
+            num_questions,
+            question_type,
+        )
         response = self.llm_client.generate(messages)
 
         if not isinstance(response, str):
@@ -180,4 +221,8 @@ Document:
         except json.JSONDecodeError as exc:
             raise ValueError("LLM returned invalid JSON") from exc
 
-        return self._validate_questions(data, num_questions)
+        return self._validate_questions(
+            data,
+            num_questions,
+            question_type,
+        )

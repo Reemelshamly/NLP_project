@@ -6,6 +6,7 @@ import pytest
 from backend.app.agents.query_classifier import (
     QueryClassifier,
     DOCUMENT_QUERY,
+    GENERAL_CONVERSATION,
     OUT_OF_SCOPE,
     CLARIFICATION_NEEDED,
 )
@@ -34,6 +35,8 @@ def document_summaries():
 def test_document_query_classification(document_summaries):
     response = {
         "query_category": DOCUMENT_QUERY,
+        "complexity": "simple",
+        "data_source": "uploaded_documents",
         "reason": "The question concerns Python backend development.",
     }
     llm = FakeLLM(json.dumps(response))
@@ -51,6 +54,8 @@ def test_document_query_classification(document_summaries):
 def test_out_of_scope_classification(document_summaries):
     response = {
         "query_category": OUT_OF_SCOPE,
+        "complexity": "simple",
+        "data_source": "none",
         "reason": "The question is unrelated to the uploaded documents.",
     }
     classifier = QueryClassifier(FakeLLM(json.dumps(response)))
@@ -66,6 +71,8 @@ def test_out_of_scope_classification(document_summaries):
 def test_clarification_needed_classification(document_summaries):
     response = {
         "query_category": CLARIFICATION_NEEDED,
+        "complexity": "simple",
+        "data_source": "none",
         "reason": "The question does not provide enough information.",
     }
     classifier = QueryClassifier(FakeLLM(json.dumps(response)))
@@ -81,6 +88,8 @@ def test_clarification_needed_classification(document_summaries):
 def test_document_summaries_are_included_in_prompt(document_summaries):
     llm = FakeLLM(json.dumps({
         "query_category": DOCUMENT_QUERY,
+        "complexity": "simple",
+        "data_source": "uploaded_documents",
         "reason": "Related to the documents.",
     }))
     classifier = QueryClassifier(llm)
@@ -97,6 +106,8 @@ def test_document_summaries_are_included_in_prompt(document_summaries):
 def test_classifier_uses_system_and_user_messages(document_summaries):
     llm = FakeLLM(json.dumps({
         "query_category": DOCUMENT_QUERY,
+        "complexity": "simple",
+        "data_source": "uploaded_documents",
         "reason": "Related.",
     }))
     classifier = QueryClassifier(llm)
@@ -111,6 +122,8 @@ def test_classifier_uses_system_and_user_messages(document_summaries):
 def test_result_reason_is_stripped(document_summaries):
     llm = FakeLLM(json.dumps({
         "query_category": DOCUMENT_QUERY,
+        "complexity": "simple",
+        "data_source": "uploaded_documents",
         "reason": "  Related to documents.  ",
     }))
     classifier = QueryClassifier(llm)
@@ -133,7 +146,6 @@ def test_empty_query_is_rejected(document_summaries):
 
 
 @pytest.mark.parametrize("summaries", [
-    [],
     "not a list",
     ["Valid summary", ""],
     ["Valid summary", "   "],
@@ -178,8 +190,55 @@ def test_invalid_category(document_summaries):
         classifier.classify_query("Question?", document_summaries)
 
 
+def test_general_conversation_works_without_selected_documents():
+    response = {
+        "query_category": GENERAL_CONVERSATION,
+        "complexity": "simple",
+        "data_source": "general_assistant",
+        "reason": "The user is greeting the assistant.",
+    }
+    llm = FakeLLM(json.dumps(response))
+
+    result = QueryClassifier(llm).classify_query("Hi!", [])
+
+    assert result == response
+    assert "No documents are selected." in llm.received_messages[1]["content"]
+
+
+def test_complex_document_query_returns_complexity_and_data_source():
+    response = {
+        "query_category": DOCUMENT_QUERY,
+        "complexity": "complex",
+        "data_source": "uploaded_documents",
+        "reason": "The question asks for a comparison across documents.",
+    }
+    classifier = QueryClassifier(FakeLLM(json.dumps(response)))
+
+    result = classifier.classify_query("Compare the two lectures.", ["Lecture A", "Lecture B"])
+
+    assert result["complexity"] == "complex"
+    assert result["data_source"] == "uploaded_documents"
+
+
+def test_inconsistent_data_source_is_rejected(document_summaries):
+    response = {
+        "query_category": DOCUMENT_QUERY,
+        "complexity": "simple",
+        "data_source": "general_assistant",
+        "reason": "Related to the documents.",
+    }
+    classifier = QueryClassifier(FakeLLM(json.dumps(response)))
+
+    with pytest.raises(ValueError, match="Data source for DOCUMENT_QUERY"):
+        classifier.classify_query("Question?", document_summaries)
+
+
 def test_missing_reason(document_summaries):
-    response = {"query_category": DOCUMENT_QUERY}
+    response = {
+        "query_category": DOCUMENT_QUERY,
+        "complexity": "simple",
+        "data_source": "uploaded_documents",
+    }
     classifier = QueryClassifier(FakeLLM(json.dumps(response)))
 
     with pytest.raises(ValueError, match="non-empty reason"):

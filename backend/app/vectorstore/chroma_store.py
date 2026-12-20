@@ -3,15 +3,16 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 from uuid import uuid4
 
-import math
 import numpy as np
-import chromadb
+from langchain_community.vectorstores import Chroma
+from langchain_core.embeddings import Embeddings
 
 
 class ChromaStore:
     """
     Persistent ChromaDB storage for document chunks and embeddings.
 
+    Uses LangChain's Chroma integration under the hood.
     Embeddings are generated externally by EmbeddingModel and passed
     directly to this class.
     """
@@ -29,9 +30,34 @@ class ChromaStore:
         self.persist_directory = Path(persist_directory)
         self.persist_directory.mkdir(parents=True, exist_ok=True)
 
-        self.client = chromadb.PersistentClient(
-            path=str(self.persist_directory)
+        self._embedding_function: Optional[Embeddings] = None
+        self._chroma_by_collection: Dict[str, Chroma] = {}
+        self.client = None
+
+    def _get_embedding_function(self) -> Embeddings:
+        """Get or create a LangChain-compatible embedding function."""
+        if self._embedding_function is None:
+            from backend.app.embeddings.embedding_model import EmbeddingModel
+
+            self._embedding_function = _LangChainEmbeddingWrapper(
+                EmbeddingModel()
+            )
+        return self._embedding_function
+
+    def _get_chroma(self, collection_name: str) -> Chroma:
+        """Get or create a LangChain Chroma instance for a collection."""
+        if collection_name in self._chroma_by_collection:
+            return self._chroma_by_collection[collection_name]
+
+        chroma = Chroma(
+            collection_name=collection_name,
+            embedding_function=self._get_embedding_function(),
+            persist_directory=str(self.persist_directory),
         )
+        self._chroma_by_collection[collection_name] = chroma
+        if self.client is None:
+            self.client = chroma._client
+        return chroma
 
     def create_collection(
         self,
@@ -42,10 +68,8 @@ class ChromaStore:
         if not isinstance(collection_name, str) or not collection_name.strip():
             raise ValueError("collection_name must be a non-empty string")
 
-        return self.client.get_or_create_collection(
-            name=collection_name,
-            metadata={"hnsw:space": "cosine"}
-        )
+        chroma = self._get_chroma(collection_name)
+        return chroma._collection
 
     def create_notebook(self, notebook_id: str):
         """
@@ -58,6 +82,10 @@ class ChromaStore:
             raise ValueError("notebook_id must be a non-empty string")
 
         collection_name = f"notebook_{notebook_id}"
+
+        # Ensure client is initialized
+        if self.client is None:
+            self._get_chroma("init")
 
         existing_collections = {
             collection.name
@@ -81,17 +109,30 @@ class ChromaStore:
 
         collection_name = f"notebook_{notebook_id}"
 
-        try:
-            return self.client.get_collection(name=collection_name)
-        except chromadb.errors.NotFoundError as exc:
+        # Ensure client is initialized
+        if self.client is None:
+            self._get_chroma("init")
+
+        existing = {
+            collection.name
+            for collection in self.client.list_collections()
+        }
+
+        if collection_name not in existing:
             raise ValueError(
                 f"Notebook '{notebook_id}' does not exist"
-            ) from exc
+            )
+
+        chroma = self._get_chroma(collection_name)
+        return chroma._collection
 
     def list_notebooks(self) -> List[str]:
         """
         Return all notebook IDs managed by this store.
         """
+
+        if self.client is None:
+            self._get_chroma("init")
 
         collections = self.client.list_collections()
 
@@ -130,14 +171,19 @@ class ChromaStore:
 
         collection_name = f"notebook_{notebook_id}"
 
+        if self.client is None:
+            self._get_chroma("init")
+
         try:
             self.client.get_collection(name=collection_name)
-        except chromadb.errors.NotFoundError as exc:
+        except ValueError:
             raise ValueError(
                 f"Notebook '{notebook_id}' does not exist"
-            ) from exc
+            )
 
         self.client.delete_collection(name=collection_name)
+        if collection_name in self._chroma_by_collection:
+            del self._chroma_by_collection[collection_name]
 
     def add_notebook_chunks(
         self,
@@ -256,7 +302,7 @@ class ChromaStore:
                     if not isinstance(key, str) or not key:
                         raise ValueError("Metadata keys must be non-empty strings")
 
-                    if isinstance(value, float) and not math.isfinite(value):
+                    if isinstance(value, float) and not np.isfinite(value):
                         raise ValueError("Metadata values must be finite")
 
                     if not isinstance(value, (str, int, float, bool)):
@@ -303,9 +349,7 @@ class ChromaStore:
     ) -> Dict[str, Any]:
         """Retrieve stored chunks by IDs or metadata filters."""
 
-        collection = self.client.get_collection(
-            name=collection_name
-        )
+        collection = self._get_chroma(collection_name)._collection
 
         if limit is not None and limit <= 0:
             raise ValueError("limit must be greater than zero")
@@ -337,9 +381,7 @@ class ChromaStore:
         if not document_id:
             raise ValueError("document_id cannot be empty")
 
-        collection = self.client.get_collection(
-            name=collection_name
-        )
+        collection = self._get_chroma(collection_name)._collection
 
         collection.delete(
             where={document_id_key: document_id}
@@ -348,8 +390,25 @@ class ChromaStore:
     def count(self, collection_name: str) -> int:
         """Return the number of stored chunks."""
 
-        collection = self.client.get_collection(
-            name=collection_name
-        )
+        collection = self._get_chroma(collection_name)._collection
 
         return collection.count()
+
+
+class _LangChainEmbeddingWrapper:
+    """Wrap EmbeddingModel to satisfy LangChain's Embeddings interface."""
+
+    def __init__(self, embedding_model):
+        self._embedding_model = embedding_model
+
+    def embed_documents(self, texts: List[str]) -> List[List[float]]:
+        embeddings = self._embedding_model.generate_embeddings(
+            texts, input_type="passage"
+        )
+        return embeddings.tolist()
+
+    def embed_query(self, text: str) -> List[float]:
+        embeddings = self._embedding_model.generate_embeddings(
+            [text], input_type="query"
+        )
+        return embeddings[0].tolist()

@@ -1,9 +1,17 @@
-# Contexta
-### Agentic RAG Knowledge Assistant
+# Contexta: Student Learning Assistant
 
-**Contexta** is a notebook-based intelligent knowledge management system that transforms collections of documents into interactive, searchable knowledge. It allows users to organize documents into notebooks, ask questions, receive grounded answers with source citations, and generate knowledge-based outputs using Retrieval-Augmented Generation (RAG) and agentic workflows.
+**Contexta** is an AI-powered student learning assistant for university students. Students can organize lecture notes, textbook excerpts, and other course materials into notebooks, then ask grounded questions, create lecture summaries, generate multiple-choice or true/false quizzes, and make flashcards using Retrieval-Augmented Generation (RAG) and agentic workflows.
 
-The system uses **LangChain** for document processing and RAG components and **LangGraph** for stateful agent orchestration, conditional routing, retrieval evaluation, and iterative answer refinement.
+The ingestion pipeline uses LangChain's text-splitting utilities, while
+**LangGraph** provides stateful agent orchestration, conditional routing,
+retrieval evaluation, and iterative answer refinement.
+
+## Project domain
+
+The project focuses on **Student Learning and Academic Assistance**. Its target
+users are university students revising their own course materials. The assistant
+is designed to explain concepts clearly while grounding answers and study
+outputs in documents uploaded by the student.
 
 ---
 
@@ -21,7 +29,8 @@ Contexta aims to:
 - Generate accurate, context-grounded answers with citations.
 - Implement an agentic workflow using LangGraph.
 - Evaluate retrieval and generation quality.
-- Generate summaries, quizzes, flashcards, and comparisons across documents.
+- Generate lecture summaries, multiple-choice and true/false quizzes,
+  flashcards, and comparisons across course documents.
 - Support human approval before saving generated notes.
 
 # 2. Main Technologies
@@ -38,8 +47,8 @@ Contexta aims to:
 | Hybrid Retrieval | Dense + BM25 |
 | Reranking | Cross-Encoder |
 | Language Model | API-based LLM |
-| Backend | FastAPI |
-| Frontend | Streamlit UI prototype (backend integration pending) |
+| Backend | Modular Python application |
+| Frontend | Streamlit UI integrated with the backend |
 | Version Control | Git and GitHub |
 | Experimentation | Jupyter Notebook |
 
@@ -60,7 +69,8 @@ Contexta will be developed through the following pipeline:
 9. **Generation:** Generate grounded responses using retrieved context.
 10. **Agentic Workflow:** Use LangGraph to coordinate retrieval, evaluation, rewriting, and generation.
 11. **Evaluation:** Measure retrieval quality, answer quality, and faithfulness.
-12. **Additional Features:** Generate summaries, quizzes, flashcards, comparisons, and saved notes.
+12. **Additional Features:** Generate summaries, multiple-choice and true/false
+    quizzes, flashcards, comparisons, and saved notes.
 
 # 4. Team Structure and Responsibilities
 
@@ -529,7 +539,8 @@ By the end of development, Contexta should provide:
 7. Grounded question answering with citations.
 8. Stateful Agentic RAG using LangGraph.
 9. Retrieval and answer evaluation.
-10. Summaries, quizzes, flashcards, and document comparisons.
+10. Lecture summaries, multiple-choice and true/false quizzes, flashcards, and
+    document comparisons.
 11. Human-in-the-loop approval for saved notes.
 12. A complete user interface integrated with the backend.
 
@@ -548,10 +559,34 @@ By the end of development, Contexta should provide:
 The Streamlit app connects directly to the Python backend. Uploaded PDF, PPTX,
 and TXT files are extracted, chunked, embedded, and stored in the notebook's
 persistent ChromaDB collection. Question answering uses the LangGraph workflow.
-The Study Tools tab exposes document summaries, quizzes, flashcards, and
-comparisons using the indexed notebook content.
+The Study Tools tab exposes document summaries, multiple-choice and
+true/false quizzes, flashcards, and comparisons using indexed course content.
 Notebook and conversation lists are still held in Streamlit session state, and
 the app does not expose a FastAPI service or a React frontend.
+
+### Chat routing
+
+The LangGraph classifier identifies query intent, complexity, and required data
+source before choosing a route:
+
+- **General conversation** (for example, “How can you help me study?”) goes to
+  the assistant without document retrieval.
+- **Simple document questions** retrieve the normal number of course passages.
+- **Complex document questions** such as comparisons use an expanded retrieval
+  limit before the relevance and answer-quality checks.
+- **Document questions with no selected sources** ask the user to select or
+  upload course materials instead of attempting retrieval.
+- **Out-of-scope** and **unclear** questions receive separate responses.
+
+The chat shows the selected route, query complexity, data source, and workflow
+steps. General conversation remains available without selected documents;
+course-content answers require selected materials.
+
+When an answer passes evaluation, LangGraph pauses at a human-approval
+`interrupt()` checkpoint. The chat identifies the paused state and offers
+**Approve & resume** or **Reject & resume**; rejection discards the answer.
+The current checkpointer is in-memory, so a pending approval will not survive
+a server restart.
 
 Install the project requirements, then run from the project root:
 

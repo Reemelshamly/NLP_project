@@ -9,6 +9,9 @@ from langgraph.graph import END, START, StateGraph
 from backend.app.agents.routing import (
     route_query,
     RETRIEVAL_ROUTE,
+    EXPANDED_RETRIEVAL_ROUTE,
+    GENERAL_CONVERSATION_ROUTE,
+    DOCUMENTS_REQUIRED_ROUTE,
     OUT_OF_SCOPE_ROUTE,
     CLARIFICATION_ROUTE,
 )
@@ -39,6 +42,9 @@ class WorkflowState(TypedDict, total=False):
     notebook_id: str
     document_summaries: list
     query_category: str
+    complexity: str
+    data_source: str
+    documents_available: bool
     reason: str
     original_query: str
     retrieved_chunks: list
@@ -78,6 +84,16 @@ def build_agent_workflow(
     if not callable(getattr(answer_generator, "generate_answer", None)):
         raise ValueError("answer_generator must provide generate_answer().")
 
+    if not callable(
+        getattr(answer_generator, "generate_general_response", None)
+    ):
+        raise ValueError(
+            "answer_generator must provide generate_general_response()."
+        )
+
+    if not isinstance(top_k, int) or isinstance(top_k, bool) or top_k <= 0:
+        raise ValueError("top_k must be a positive integer.")
+
     if (
         not isinstance(max_retrieval_retries, int)
         or isinstance(max_retrieval_retries, bool)
@@ -92,7 +108,9 @@ def build_agent_workflow(
     ):
         raise ValueError("max_answer_retries must be non-negative.")
 
+    complex_top_k = max(top_k + 1, top_k * 2)
     retrieval_node = create_retrieval_node(retriever, top_k)
+    complex_retrieval_node = create_retrieval_node(retriever, complex_top_k)
     grading_node = create_relevance_grader_node(grader)
 
     rewrite_node = create_query_rewriter_node(
@@ -100,6 +118,13 @@ def build_agent_workflow(
         retriever=retriever,
         grader=grader,
         top_k=top_k,
+        max_retries=max_retrieval_retries,
+    )
+    complex_rewrite_node = create_query_rewriter_node(
+        rewriter=rewriter,
+        retriever=retriever,
+        grader=grader,
+        top_k=complex_top_k,
         max_retries=max_retrieval_retries,
     )
 
@@ -115,7 +140,10 @@ def build_agent_workflow(
             query=state["query"],
             document_summaries=state["document_summaries"],
         )
-        return result
+        return {
+            **result,
+            "documents_available": bool(state["document_summaries"]),
+        }
 
     def generate_node(state: Dict[str, Any]) -> Dict[str, Any]:
         start = time.perf_counter()
@@ -162,6 +190,27 @@ def build_agent_workflow(
             "final_answer": None,
         }
 
+    def general_conversation_node(state: Dict[str, Any]) -> Dict[str, Any]:
+        answer = answer_generator.generate_general_response(state["query"])
+        return {
+            "answer": answer,
+            "final_answer": answer,
+            "approval_status": "completed",
+            "workflow_status": "general_conversation",
+        }
+
+    def documents_required_node(state: Dict[str, Any]) -> Dict[str, Any]:
+        return {
+            "answer": (
+                "Select or upload course materials before asking a "
+                "document-grounded question. You can still ask about study "
+                "strategies or how Contexta works."
+            ),
+            "final_answer": None,
+            "approval_status": "completed",
+            "workflow_status": "documents_required",
+        }
+
     def abstain_node(state: Dict[str, Any]) -> Dict[str, Any]:
         evaluation = state.get("answer_evaluation", {})
         reason = evaluation.get(
@@ -195,7 +244,11 @@ def build_agent_workflow(
             state.get("needs_rewrite", False)
             and state.get("retry_count", 0) < max_retrieval_retries
         ):
-            return "rewrite"
+            return (
+                "rewrite_complex"
+                if state.get("complexity") == "complex"
+                else "rewrite"
+            )
 
         return "abstain"
 
@@ -210,7 +263,11 @@ def build_agent_workflow(
             return "abstain"
 
         if state.get("needs_rewrite", False):
-            return "rewrite"
+            return (
+                "rewrite_complex"
+                if state.get("complexity") == "complex"
+                else "rewrite"
+            )
 
         return "abstain"
 
@@ -224,8 +281,10 @@ def build_agent_workflow(
 
     graph.add_node("classify", classify_node)
     graph.add_node("retrieval", retrieval_node)
+    graph.add_node("expanded_retrieval", complex_retrieval_node)
     graph.add_node("grade_relevance", grading_node)
     graph.add_node("rewrite", rewrite_node)
+    graph.add_node("rewrite_complex", complex_rewrite_node)
     graph.add_node("generate", generate_node)
     graph.add_node("evaluate_answer", evaluation_node)
     graph.add_node("retry_answer", timed_retry_node)
@@ -233,6 +292,8 @@ def build_agent_workflow(
     graph.add_node("abstain", abstain_node)
     graph.add_node("out_of_scope", out_of_scope_node)
     graph.add_node("clarification", clarification_node)
+    graph.add_node("general_conversation", general_conversation_node)
+    graph.add_node("documents_required", documents_required_node)
 
     graph.add_edge(START, "classify")
 
@@ -241,12 +302,16 @@ def build_agent_workflow(
         route_query,
         {
             RETRIEVAL_ROUTE: "retrieval",
+            EXPANDED_RETRIEVAL_ROUTE: "expanded_retrieval",
+            GENERAL_CONVERSATION_ROUTE: "general_conversation",
+            DOCUMENTS_REQUIRED_ROUTE: "documents_required",
             OUT_OF_SCOPE_ROUTE: "out_of_scope",
             CLARIFICATION_ROUTE: "clarification",
         },
     )
 
     graph.add_edge("retrieval", "grade_relevance")
+    graph.add_edge("expanded_retrieval", "grade_relevance")
 
     graph.add_conditional_edges(
         "grade_relevance",
@@ -254,6 +319,7 @@ def build_agent_workflow(
         {
             "generate": "generate",
             "rewrite": "rewrite",
+            "rewrite_complex": "rewrite_complex",
             "abstain": "abstain",
         },
     )
@@ -264,6 +330,18 @@ def build_agent_workflow(
         {
             "generate": "generate",
             "rewrite": "rewrite",
+            "rewrite_complex": "rewrite_complex",
+            "abstain": "abstain",
+        },
+    )
+
+    graph.add_conditional_edges(
+        "rewrite_complex",
+        route_after_rewrite,
+        {
+            "generate": "generate",
+            "rewrite": "rewrite",
+            "rewrite_complex": "rewrite_complex",
             "abstain": "abstain",
         },
     )
@@ -286,5 +364,7 @@ def build_agent_workflow(
     graph.add_edge("abstain", END)
     graph.add_edge("out_of_scope", END)
     graph.add_edge("clarification", END)
+    graph.add_edge("general_conversation", END)
+    graph.add_edge("documents_required", END)
 
     return graph.compile()

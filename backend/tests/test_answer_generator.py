@@ -42,6 +42,17 @@ def test_successful_answer_generation(chunks):
     assert "Page 3" in llm.received_messages[1]["content"]
 
 
+def test_general_response_does_not_claim_document_grounding():
+    llm = FakeLLM("Try studying in short, focused sessions.")
+    generator = AnswerGenerator(llm)
+
+    answer = generator.generate_general_response("Any study tips?")
+
+    assert answer == "Try studying in short, focused sessions."
+    assert "Do not claim to have searched" in llm.received_messages[0]["content"]
+    assert llm.received_messages[1]["content"] == "Any study tips?"
+
+
 def test_empty_chunks_are_supported():
     llm = FakeLLM("I cannot answer from the available documents.")
     generator = AnswerGenerator(llm)

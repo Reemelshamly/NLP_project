@@ -1,21 +1,21 @@
-
 from typing import List, Optional
 
 import numpy as np
-from sentence_transformers import SentenceTransformer
+from langchain_community.embeddings import HuggingFaceEmbeddings
 
 
 class EmbeddingModel:
     """
     Generate normalized numerical embeddings for text chunks.
 
+    Uses LangChain's HuggingFaceEmbeddings under the hood.
     Supports standard SentenceTransformer models and multilingual E5 models.
     """
 
     def __init__(
         self,
         model_name: str = "all-MiniLM-L6-v2",
-        model: Optional[SentenceTransformer] = None
+        model: Optional[HuggingFaceEmbeddings] = None
     ):
         if not isinstance(model_name, str) or not model_name.strip():
             raise ValueError("model_name must be a non-empty string")
@@ -25,10 +25,15 @@ class EmbeddingModel:
 
         self.model = (
             model if model is not None
-            else SentenceTransformer(model_name)
+            else HuggingFaceEmbeddings(model_name=model_name)
         )
 
-        self.embedding_dimension = self.model.get_embedding_dimension()
+        # Determine embedding dimension.
+        if hasattr(self.model, "get_embedding_dimension"):
+            self.embedding_dimension = self.model.get_embedding_dimension()
+        else:
+            sample = self.model.embed_documents(["dimension check"])
+            self.embedding_dimension = len(sample[0])
 
     def generate_embeddings(
         self,
@@ -67,11 +72,18 @@ class EmbeddingModel:
             prefix = f"{input_type}: "
             chunks = [prefix + chunk for chunk in chunks]
 
-        embeddings = self.model.encode(
-            chunks,
-            convert_to_numpy=True,
-            normalize_embeddings=True
-        )
+        if hasattr(self.model, "embed_documents"):
+            embeddings = self.model.embed_documents(chunks)
+        elif hasattr(self.model, "encode"):
+            embeddings = self.model.encode(
+                chunks,
+                convert_to_numpy=True,
+                normalize_embeddings=True
+            )
+        else:
+            raise TypeError(
+                "Embedding model must provide embed_documents or encode method"
+            )
 
         return np.asarray(embeddings, dtype=np.float32)
 

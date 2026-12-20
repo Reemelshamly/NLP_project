@@ -4,6 +4,9 @@ import pytest
 from backend.app.agents.routing import (
     route_query,
     RETRIEVAL_ROUTE,
+    EXPANDED_RETRIEVAL_ROUTE,
+    GENERAL_CONVERSATION_ROUTE,
+    DOCUMENTS_REQUIRED_ROUTE,
     OUT_OF_SCOPE_ROUTE,
     CLARIFICATION_ROUTE,
 )
@@ -13,6 +16,7 @@ from backend.app.agents.routing import (
     "category, expected_route",
     [
         ("DOCUMENT_QUERY", RETRIEVAL_ROUTE),
+        ("GENERAL_CONVERSATION", GENERAL_CONVERSATION_ROUTE),
         ("OUT_OF_SCOPE", OUT_OF_SCOPE_ROUTE),
         ("CLARIFICATION_NEEDED", CLARIFICATION_ROUTE),
     ],
@@ -29,6 +33,39 @@ def test_document_query_routes_to_retrieval():
     assert route_query({
         "query_category": "DOCUMENT_QUERY"
     }) == "retrieval"
+
+
+def test_complex_document_query_uses_expanded_retrieval():
+    assert route_query({
+        "query_category": "DOCUMENT_QUERY",
+        "complexity": "complex",
+        "data_source": "uploaded_documents",
+        "documents_available": True,
+    }) == EXPANDED_RETRIEVAL_ROUTE
+
+
+def test_document_query_without_selected_documents_requests_documents():
+    assert route_query({
+        "query_category": "DOCUMENT_QUERY",
+        "complexity": "complex",
+        "data_source": "uploaded_documents",
+        "documents_available": False,
+    }) == DOCUMENTS_REQUIRED_ROUTE
+
+
+def test_general_conversation_bypasses_retrieval():
+    assert route_query({
+        "query_category": "GENERAL_CONVERSATION",
+        "data_source": "general_assistant",
+    }) == GENERAL_CONVERSATION_ROUTE
+
+
+def test_document_query_rejects_mismatched_data_source():
+    with pytest.raises(ValueError, match="Data source for DOCUMENT_QUERY"):
+        route_query({
+            "query_category": "DOCUMENT_QUERY",
+            "data_source": "general_assistant",
+        })
 
 
 def test_out_of_scope_routes_correctly():

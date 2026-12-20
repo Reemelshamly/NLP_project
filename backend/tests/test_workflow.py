@@ -4,6 +4,7 @@ import pytest
 from backend.app.agents.workflow import build_agent_workflow
 from backend.app.agents.query_classifier import (
     DOCUMENT_QUERY,
+    GENERAL_CONVERSATION,
     OUT_OF_SCOPE,
     CLARIFICATION_NEEDED,
 )
@@ -15,14 +16,23 @@ CHUNK = {
 
 
 class FakeClassifier:
-    def __init__(self, category=DOCUMENT_QUERY):
+    def __init__(self, category=DOCUMENT_QUERY, complexity="simple"):
         self.category = category
+        self.complexity = complexity
         self.calls = 0
 
     def classify_query(self, query, document_summaries):
         self.calls += 1
+        data_source = {
+            DOCUMENT_QUERY: "uploaded_documents",
+            GENERAL_CONVERSATION: "general_assistant",
+            OUT_OF_SCOPE: "none",
+            CLARIFICATION_NEEDED: "none",
+        }[self.category]
         return {
             "query_category": self.category,
+            "complexity": self.complexity,
+            "data_source": data_source,
             "reason": "Fake classification result.",
         }
 
@@ -31,8 +41,10 @@ class FakeRetriever:
     def __init__(self, results=None):
         self.results = list(results or [[CHUNK]])
         self.calls = 0
+        self.top_ks = []
 
     def retrieve(self, notebook_id, query, top_k):
+        self.top_ks.append(top_k)
         result_index = min(self.calls, len(self.results) - 1)
         self.calls += 1
         return self.results[result_index]
@@ -66,10 +78,15 @@ class FakeRewriter:
 class FakeGenerator:
     def __init__(self):
         self.calls = 0
+        self.general_calls = 0
 
     def generate_answer(self, question, chunks):
         self.calls += 1
         return f"Generated answer {self.calls}."
+
+    def generate_general_response(self, query):
+        self.general_calls += 1
+        return "Hello! I can help you study."
 
 
 class FakeEvaluator:
@@ -99,13 +116,14 @@ class FakeEvaluator:
 
 def build_test_workflow(
     category=DOCUMENT_QUERY,
+    complexity="simple",
     retrieval_results=None,
     evaluations=None,
     rewritten_query="improved Contexta question",
     max_retrieval_retries=2,
     max_answer_retries=2,
 ):
-    classifier = FakeClassifier(category)
+    classifier = FakeClassifier(category, complexity)
     retriever = FakeRetriever(retrieval_results)
     grader = FakeGrader()
     rewriter = FakeRewriter(rewritten_query)
@@ -134,13 +152,13 @@ def build_test_workflow(
     }
 
 
-def initial_state(human_approval=True):
+def initial_state(human_approval=True, document_summaries=None):
     return {
         "query": "What is Contexta?",
         "notebook_id": "test-notebook",
-        "document_summaries": [
-            "A document about the Contexta question answering system."
-        ],
+        "document_summaries": document_summaries
+        if document_summaries is not None
+        else ["A document about the Contexta question answering system."],
         "human_approval": human_approval,
     }
 
@@ -200,6 +218,42 @@ def test_workflow_handles_non_document_queries(
     assert result["final_answer"] is None
     assert components["retriever"].calls == 0
     assert components["generator"].calls == 0
+
+
+def test_general_conversation_uses_assistant_without_retrieval():
+    workflow, components = build_test_workflow(
+        category=GENERAL_CONVERSATION,
+    )
+
+    result = workflow.invoke(
+        initial_state(document_summaries=[])
+    )
+
+    assert result["workflow_status"] == "general_conversation"
+    assert result["answer"] == "Hello! I can help you study."
+    assert components["retriever"].calls == 0
+    assert components["generator"].general_calls == 1
+
+
+def test_document_query_without_documents_asks_user_to_select_sources():
+    workflow, components = build_test_workflow()
+
+    result = workflow.invoke(initial_state(document_summaries=[]))
+
+    assert result["workflow_status"] == "documents_required"
+    assert result["final_answer"] is None
+    assert "Select or upload course materials" in result["answer"]
+    assert components["retriever"].calls == 0
+
+
+def test_complex_document_query_uses_larger_retrieval_limit():
+    workflow, components = build_test_workflow(complexity="complex")
+
+    result = workflow.invoke(initial_state())
+
+    assert result["workflow_status"] == "approved"
+    assert result["complexity"] == "complex"
+    assert components["retriever"].top_ks == [6]
 
 
 def test_workflow_retries_failed_answer_then_approves():

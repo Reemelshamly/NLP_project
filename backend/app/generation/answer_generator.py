@@ -48,3 +48,32 @@ class AnswerGenerator:
             raise ValueError("LLM returned an empty response")
 
         return response.strip()
+
+    def generate_general_response(self, query: str) -> str:
+        """Respond to conversational requests without claiming document grounding."""
+        if not isinstance(query, str) or not query.strip():
+            raise ValueError("query must be a non-empty string")
+
+        messages = [
+            {
+                "role": "system",
+                "content": (
+                    "You are Contexta, a friendly student learning assistant. "
+                    "Respond naturally to greetings, thanks, questions about "
+                    "the assistant, and general study-process advice. Do not "
+                    "claim to have searched or be grounded in uploaded files. "
+                    "If asked for course facts or document-specific information, "
+                    "briefly invite the user to select or upload relevant course "
+                    "materials and ask a document-grounded question. Keep the "
+                    "response concise and supportive."
+                ),
+            },
+            {"role": "user", "content": query.strip()},
+        ]
+        response = self.llm_client.generate(messages)
+
+        if not isinstance(response, str):
+            raise TypeError("LLM response must be a string")
+        if not response.strip():
+            raise ValueError("LLM returned an empty response")
+        return response.strip()

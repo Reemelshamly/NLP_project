@@ -68,21 +68,24 @@ def agent_thread_id(active_notebook: str, epoch: int = 0) -> str:
 
 
 st.set_page_config(
-    page_title="Contexta | Knowledge Assistant",
+    page_title="Contexta | Student Learning Assistant",
     page_icon="✳",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
 SECTIONS = ["Chat", "Sources", "Study tools", "Knowledge map"]
-CATEGORIES = ["Research", "Finance", "Healthcare", "Policy"]
+CATEGORIES = ["Course", "Lecture Notes", "Exam Prep", "Other"]
 SUGGESTED_PROMPTS = [
-    "Summarize the key points across these sources",
-    "What are the main findings or conclusions?",
-    "List important terms and their definitions",
+    "Summarize this lecture and list the key takeaways",
+    "Explain this concept using only my course materials",
+    "Create a quick revision checklist for this topic",
 ]
 ROUTE_LABELS = {
     "retrieval": "Searched your documents",
+    "expanded_retrieval": "Expanded search for a complex question",
+    "general_conversation": "General conversation (no documents searched)",
+    "documents_required": "Course documents are needed for this question",
     "out_of_scope": "Question is outside your documents",
     "clarification": "Needed a clearer question",
 }
@@ -306,6 +309,26 @@ def initialize_state() -> None:
             "preview": item.get("preview", "No sources yet."),
             "status": item.get("status", "Ready for sources"),
         })
+
+    # Sync notebooks that persist in ChromaDB but were lost from session_state
+    # (e.g. after a Streamlit restart). Prevents "already exists" errors when
+    # re-creating a notebook that survives in the vector store.
+    try:
+        store = get_vector_store()
+        existing_chroma = set(store.list_notebooks())
+        chroma_names = {nb["name"] for nb in cleaned}
+        for name in sorted(existing_chroma - chroma_names):
+            cleaned.append({
+                "name": name,
+                "tags": [],
+                "sources_count": 0,
+                "preview": "No documents yet. Add a PDF, PPTX, or TXT file to get started.",
+                "status": "Ready for sources",
+            })
+    except Exception:  # noqa: BLE001
+        # If the store isn't ready yet, skip syncing; it will be retried on next run.
+        pass
+
     ss.notebooks = cleaned
 
     for key in (
@@ -404,15 +427,27 @@ def _chunk_sources(chunks: List[Dict[str, Any]]) -> List[str]:
 
 def _assistant_message(result: Dict[str, Any], pending: bool = False) -> Dict[str, Any]:
     """Turn a graph result into a chat message (answer + citations + agent details)."""
+    approval = result.get("approval_status")
+    rejected = approval == "rejected"
     return {
         "role": "assistant",
-        "content": result.get("answer") or "",
-        "sources": _chunk_sources(result.get("retrieved_chunks", []) or []),
+        "content": (
+            "This answer was rejected and discarded."
+            if rejected
+            else result.get("answer") or ""
+        ),
+        "sources": (
+            []
+            if rejected
+            else _chunk_sources(result.get("retrieved_chunks", []) or [])
+        ),
         "meta": {
             "route": result.get("route"),
+            "complexity": result.get("complexity"),
+            "data_source": result.get("data_source"),
             "path": result.get("retrieval_path", []) or [],
             "evaluation": result.get("answer_evaluation") or {},
-            "approval": result.get("approval_status"),
+            "approval": approval,
             "needs_rewrite": result.get("needs_rewrite"),
             "answer_retry_count": result.get("answer_retry_count", 0),
         },
@@ -434,6 +469,10 @@ def render_meta(meta: Dict[str, Any]) -> None:
     lines = []
     if meta.get("route"):
         lines.append(f"**What happened:** {ROUTE_LABELS.get(meta['route'], meta['route'])}")
+    if meta.get("complexity"):
+        lines.append(f"**Query complexity:** {meta['complexity']}")
+    if meta.get("data_source"):
+        lines.append(f"**Data source:** {meta['data_source'].replace('_', ' ')}")
     if meta.get("path"):
         lines.append("**Steps:** " + " → ".join(str(p) for p in meta["path"]))
     ev = meta.get("evaluation") or {}
@@ -447,8 +486,11 @@ def render_meta(meta: Dict[str, Any]) -> None:
         lines.append("**Search refined:** your question was rewritten to find better passages.")
     if meta.get("answer_retry_count"):
         lines.append(f"**Answer retries:** {meta['answer_retry_count']}")
-    if meta.get("approval"):
-        lines.append(f"**Human approval:** {meta['approval']}")
+    approval = meta.get("approval")
+    if approval == "pending":
+        lines.append("**Workflow state:** Paused at human approval.")
+    elif approval in ("approved", "rejected"):
+        lines.append(f"**Workflow resumed:** answer {approval}.")
     if lines:
         with st.expander("How this answer was produced"):
             st.markdown("\n\n".join(lines))
@@ -456,6 +498,7 @@ def render_meta(meta: Dict[str, Any]) -> None:
 
 def render_message(message: Dict[str, Any]) -> None:
     """Questions read like entries; answers carry their sources as margin notes."""
+    meta = message.get("meta") or {}
     with st.chat_message(message["role"]):
         if message["role"] == "user":
             st.markdown(message["content"])
@@ -468,9 +511,15 @@ def render_message(message: Dict[str, Any]) -> None:
         with body:
             st.markdown(message["content"] or "_No answer was generated._")
             if message.get("_hitl_pending"):
-                st.caption("Waiting for your approval below.")
-            if message.get("meta"):
-                render_meta(message["meta"])
+                st.caption(
+                    "The graph is paused at its human-review interrupt."
+                )
+            elif meta.get("approval") == "approved":
+                st.caption("Approved — the graph resumed and delivered this answer.")
+            elif meta.get("approval") == "rejected":
+                st.warning("Rejected — the graph resumed and discarded this answer.")
+            if meta:
+                render_meta(meta)
         if margin is not None:
             notes = "".join(
                 f'<div class="note"><span class="note-n">{n}</span>{escape(c)}</div>'
@@ -552,8 +601,35 @@ def create_notebook_dialog() -> None:
             store = ctx_graph.vector_store if ctx_graph is not None else get_vector_store()
             store.create_notebook(notebook_name)
     except Exception as exc:  # noqa: BLE001
-        st.error(f"Could not create the notebook: {exc}")
-        return
+        # ChromaDB persists across restarts. If the collection already exists
+        # (e.g. after a Streamlit restart), load it into session_state instead
+        # of erroring out.
+        msg = str(exc)
+        if "already exists" in msg.lower():
+            try:
+                store = ctx_graph.vector_store if ctx_graph is not None else get_vector_store()
+                store.get_notebook(notebook_name)  # verify it exists
+                st.session_state.notebooks.append({
+                    "name": notebook_name,
+                    "tags": [category],
+                    "sources_count": 0,
+                    "preview": "No documents yet. Add a PDF, PPTX, or TXT file to get started.",
+                    "status": "Ready for sources",
+                })
+                st.session_state.sources_by_notebook[notebook_name] = []
+                st.session_state.selected_sources_by_notebook[notebook_name] = []
+                st.session_state.messages_by_notebook[notebook_name] = []
+                st.session_state.thread_titles[notebook_name] = "New conversation"
+                st.session_state.active_notebook_idx = len(st.session_state.notebooks) - 1
+                st.session_state.current_view = "workspace"
+                st.toast(f"Opened existing notebook “{notebook_name}”.")
+                st.rerun()
+            except Exception:
+                st.error(f"Could not create the notebook: {exc}")
+                return
+        else:
+            st.error(f"Could not create the notebook: {exc}")
+            return
 
     st.session_state.notebooks.append({
         "name": notebook_name,
@@ -787,7 +863,8 @@ else:
                     "1",
                     "Add a document to begin",
                     "Upload a PDF, PPTX, or TXT file. Contexta indexes it so you can ask "
-                    "questions and see exactly where each answer comes from.",
+                    "grounded questions and see where answers come from. You can also "
+                    "ask about study strategies or how Contexta works below.",
                 )
                 _, mid, _ = st.columns([2, 2, 2])
                 mid.button(
@@ -802,7 +879,8 @@ else:
                 empty_state(
                     "2",
                     "Choose which documents to use",
-                    "Select at least one indexed document to include in this conversation.",
+                    "Select course materials for grounded answers, or ask a general "
+                    "study question below.",
                 )
                 _, mid, _ = st.columns([2, 2, 2])
                 mid.button(
@@ -834,35 +912,35 @@ else:
 
         if pending:
             st.markdown(
-                '<div class="approval"><strong>Review needed.</strong> '
-                "Read the answer above, then approve to keep it or reject to discard it.</div>",
+                '<div class="approval"><strong>Workflow paused at human review.</strong> '
+                "Approve to resume and deliver the answer, or reject to resume and discard it.</div>",
                 unsafe_allow_html=True,
             )
             a1, a2, _ = st.columns([1, 1, 3])
             decision: Optional[bool] = None
-            if a1.button("Approve", key="hitl-approve", type="primary", use_container_width=True):
+            if a1.button("Approve & resume", key="hitl-approve", type="primary", use_container_width=True):
                 decision = True
-            if a2.button("Reject", key="hitl-reject", use_container_width=True):
+            if a2.button("Reject & resume", key="hitl-reject", use_container_width=True):
                 decision = False
             if decision is not None:
-                with st.spinner("Finishing up..."):
+                with st.spinner("Resuming the graph..."):
                     final = ctx_graph.resume(graph_thread, decision=decision)
                 st.session_state.graph_result = final
                 _finalize_pending_message(final, active_notebook)
                 st.rerun()
 
-        if not sources:
-            placeholder = "Add a document first to start asking questions"
-        elif not selected_sources:
-            placeholder = "Choose at least one document to ask about"
-        elif pending:
-            placeholder = "Approve or reject the answer above to continue"
+        if pending:
+            placeholder = "Approve or reject to resume the paused workflow"
+        elif selected_sources:
+            placeholder = "Ask about your course documents or chat about studying"
+        elif sources:
+            placeholder = "Ask a general question, or select documents for grounded answers"
         else:
-            placeholder = "Ask a question about your selected documents"
+            placeholder = "Ask about study strategies, or add documents for grounded answers"
 
         typed = st.chat_input(
             placeholder,
-            disabled=(not selected_sources or pending or ctx_graph is None),
+            disabled=(pending or ctx_graph is None),
         )
         prompt = typed or st.session_state.pop("queued_prompt", None)
 
@@ -872,7 +950,7 @@ else:
                 st.markdown(prompt)
             result = None
             with st.chat_message("assistant"):
-                with st.spinner("Searching your documents..."):
+                with st.spinner("Working on your question..."):
                     try:
                         result = ctx_graph.run(
                             query=prompt,
@@ -1092,18 +1170,35 @@ else:
                         options=study_sources,
                         key=f"study-quiz-source-{active_notebook}",
                     )
+                    quiz_type_label = st.selectbox(
+                        "Question type",
+                        options=["Multiple choice", "True/False"],
+                        key=f"study-quiz-type-{active_notebook}",
+                    )
+                    quiz_type = (
+                        "true_false"
+                        if quiz_type_label == "True/False"
+                        else "multiple_choice"
+                    )
                     num_questions = st.slider(
                         "Number of questions", 3, 10, 5, key=f"study-quiz-count-{active_notebook}"
                     )
-                    quiz_key = f"quiz|{quiz_source}|{num_questions}"
-                    answer_prefix = f"study-quiz-answer-{active_notebook}-{quiz_source}-{num_questions}"
+                    quiz_key = (
+                        f"quiz|{quiz_source}|{quiz_type}|{num_questions}"
+                    )
+                    answer_prefix = (
+                        f"study-quiz-answer-{active_notebook}-"
+                        f"{quiz_source}-{quiz_type}-{num_questions}"
+                    )
                     if st.button("Generate quiz", key=f"study-quiz-run-{active_notebook}", type="primary"):
                         try:
                             with st.spinner("Creating your quiz..."):
                                 study_outputs[quiz_key] = QuizGenerator(
                                     ctx_graph.llm_client
                                 ).generate_quiz(
-                                    _document_text(quiz_source), num_questions=num_questions
+                                    _document_text(quiz_source),
+                                    num_questions=num_questions,
+                                    question_type=quiz_type,
                                 )
                             for index in range(num_questions):
                                 st.session_state.pop(f"{answer_prefix}-{index}", None)

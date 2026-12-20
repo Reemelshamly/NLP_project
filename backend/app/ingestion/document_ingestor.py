@@ -4,7 +4,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any, Dict, List
 
-from backend.app.chunking.recursive_chunker import recursive_character_chunking
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+
 from backend.app.embeddings.embedding_model import EmbeddingModel
 from backend.app.ingestion.metadata_manager import (
     attach_metadata,
@@ -72,16 +73,19 @@ def ingest_uploaded_document(
 
     chunks: List[str] = []
     metadatas: List[Dict[str, Any]] = []
+
+    splitter = RecursiveCharacterTextSplitter(
+        chunk_size=chunk_size,
+        chunk_overlap=overlap,
+        separators=["\n\n", "\n", ". ", " ", ""],
+    )
+
     for segment in segments:
         text = normalize_text(segment["text"])
         if not text:
             continue
 
-        for chunk in recursive_character_chunking(
-            text,
-            chunk_size=chunk_size,
-            overlap=overlap,
-        ):
+        for chunk in splitter.split_text(text):
             chunk_metadata = {
                 key: value
                 for key, value in segment.items()

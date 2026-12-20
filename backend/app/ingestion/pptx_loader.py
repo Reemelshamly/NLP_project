@@ -1,5 +1,3 @@
-
-from pathlib import Path
 from pptx import Presentation
 
 
@@ -7,12 +5,17 @@ def extract_pptx_text(file_path: str) -> list[dict]:
     """
     Extract text from a PowerPoint presentation slide by slide.
 
+    Uses python-pptx for extraction, returning LangChain-compatible
+    document dictionaries.
+
     Args:
-        file_path: Path to the PPTX file.
+        file_path: Path to the PPTX document.
 
     Returns:
-        A list containing extracted text and slide numbers.
+        A list containing extracted text and slide metadata.
     """
+
+    from pathlib import Path
 
     pptx_path = Path(file_path)
 
@@ -50,7 +53,7 @@ def extract_pptx_text(file_path: str) -> list[dict]:
 
         extracted_slides.append({
             "slide_number": slide_number,
-            "text": "\n".join(slide_text)
+            "text": "\n".join(slide_text),
         })
 
     return extracted_slides

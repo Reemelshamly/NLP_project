@@ -30,6 +30,20 @@ def make_quiz(count=1):
     }
 
 
+def make_true_false_quiz(count=1):
+    return {
+        "questions": [
+            {
+                "question": f"Statement {i + 1} is supported by the document.",
+                "options": ["True", "False"],
+                "correct_answer": "True",
+                "explanation": "The document supports this statement.",
+            }
+            for i in range(count)
+        ]
+    }
+
+
 def test_successful_quiz_generation():
     response = json.dumps(make_quiz(2))
     llm = FakeLLM(response)
@@ -41,6 +55,59 @@ def test_successful_quiz_generation():
     assert result[0]["correct_answer"] == "A"
     assert result[0]["explanation"]
     assert len(result[0]["options"]) == 4
+
+
+def test_true_false_quiz_generation_and_prompt():
+    llm = FakeLLM(json.dumps(make_true_false_quiz(2)))
+    generator = QuizGenerator(llm)
+
+    result = generator.generate_quiz(
+        "Sample document.",
+        2,
+        question_type="true_false",
+    )
+
+    assert len(result) == 2
+    assert result[0]["options"] == ["True", "False"]
+    assert result[0]["correct_answer"] == "True"
+    assert "true/false" in llm.received_messages[0]["content"]
+    assert '["True", "False"]' in llm.received_messages[1]["content"]
+
+
+def test_true_false_requires_true_and_false_options():
+    quiz = make_true_false_quiz()
+    quiz["questions"][0]["options"] = ["Yes", "No"]
+    generator = QuizGenerator(FakeLLM(json.dumps(quiz)))
+
+    with pytest.raises(ValueError, match="must use 'True' and 'False'"):
+        generator.generate_quiz(
+            "Sample document.",
+            num_questions=1,
+            question_type="true_false",
+        )
+
+
+def test_true_false_requires_two_options():
+    quiz = make_true_false_quiz()
+    quiz["questions"][0]["options"] = ["True"]
+    generator = QuizGenerator(FakeLLM(json.dumps(quiz)))
+
+    with pytest.raises(ValueError, match="exactly two options"):
+        generator.generate_quiz(
+            "Sample document.",
+            num_questions=1,
+            question_type="true_false",
+        )
+
+
+def test_unsupported_question_type_is_rejected():
+    generator = QuizGenerator(FakeLLM("{}"))
+
+    with pytest.raises(ValueError, match="question_type must be"):
+        generator.generate_quiz(
+            "Sample document.",
+            question_type="short_answer",
+        )
 
 
 def test_default_question_count():

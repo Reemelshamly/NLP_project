@@ -1,12 +1,11 @@
-
 from pathlib import Path
 
-from backend.app.ingestion.text_cleaner import normalize_text
+from langchain_community.document_loaders import TextLoader
 
 
 def extract_txt_text(file_path: str) -> dict:
     """
-    Extract and normalize text from a TXT document.
+    Extract and normalize text from a TXT document using LangChain's TextLoader.
 
     Tries UTF-8 first and Windows-1252 as a fallback.
 
@@ -24,16 +23,16 @@ def extract_txt_text(file_path: str) -> dict:
     if txt_path.suffix.lower() != ".txt":
         raise ValueError("The provided file must be a TXT file.")
 
+    loader = TextLoader(str(txt_path), encoding="utf-8-sig")
     try:
-        text = txt_path.read_text(encoding="utf-8-sig")
-    except UnicodeDecodeError:
-        try:
-            text = txt_path.read_text(encoding="cp1252")
-        except UnicodeDecodeError as error:
-            raise ValueError(
-                "Unable to decode the TXT file."
-            ) from error
+        documents = loader.load()
+    except (UnicodeDecodeError, RuntimeError):
+        loader = TextLoader(str(txt_path), encoding="cp1252")
+        documents = loader.load()
+
+    if not documents:
+        raise ValueError("Unable to decode the TXT file.")
 
     return {
-        "text": normalize_text(text)
+        "text": documents[0].page_content,
     }

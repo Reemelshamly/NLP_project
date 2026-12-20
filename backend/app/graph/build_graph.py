@@ -18,6 +18,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from langgraph.graph import StateGraph, END
 from langgraph.checkpoint.memory import MemorySaver
+from langgraph.types import Command, interrupt
 
 from backend.app.agents.query_classifier import QueryClassifier
 from backend.app.agents.routing import route_query
@@ -47,12 +48,15 @@ from backend.app.vectorstore.chroma_store import ChromaStore
 # ---------------------------------------------------------------------------
 N_CLASSIFY = "classify"
 N_RETRIEVE = "retrieve"
+N_RETRIEVE_COMPLEX = "retrieve_complex"
 N_GRADE = "grade"
 N_REWRITE = "rewrite"
 N_GENERATE = "generate"
 N_EVALUATE = "evaluate"
 N_RETRY = "retry"
 N_HUMAN_APPROVAL = "human_approval"
+N_GENERAL_CONVERSATION = "general_conversation"
+N_DOCUMENTS_REQUIRED = "documents_required"
 N_OUT_OF_SCOPE = "out_of_scope"
 N_CLARIFICATION = "clarification"
 
@@ -75,6 +79,8 @@ class ContextaGraph:
         top_k: int = 5,
         max_retries: int = 2,
     ) -> None:
+        if not isinstance(top_k, int) or isinstance(top_k, bool) or top_k <= 0:
+            raise ValueError("top_k must be a positive integer.")
         self.llm_client = llm_client or LLMClient()
         self.embedding_model = EmbeddingModel()
         self.vector_store = ChromaStore()
@@ -90,6 +96,7 @@ class ContextaGraph:
         self.answer_evaluator = AnswerEvaluator(llm_client=self.llm_client)
 
         self.top_k = top_k
+        self.complex_top_k = max(top_k + 1, top_k * 2)
         self.max_retries = max_retries
         self.graph = self._build()
         self.checkpointer = MemorySaver()
@@ -100,21 +107,40 @@ class ContextaGraph:
     # ------------------------------------------------------------------
     def _classify_node(self, state: Dict[str, Any]) -> Dict[str, Any]:
         query = state.get("query", "")
-        notebook_id = state.get("notebook_id", "")
-        summaries = _ensure_list(
-            state.get("document_summaries"), [f"Notebook {notebook_id} sources"]
-        )
+        summaries = state.get("document_summaries", [])
         result = self.query_classifier.classify_query(query, summaries)
-        route = route_query({"query_category": result["query_category"]})
+        classification_state = {
+            **result,
+            "documents_available": bool(summaries),
+        }
+        route = route_query(classification_state)
         return {
             **state,
             "query_category": result["query_category"],
+            "complexity": result["complexity"],
+            "data_source": result["data_source"],
             "route": route,
             "classification_reason": result.get("reason", ""),
+            "documents_available": bool(summaries),
             "retrieval_path": [N_CLASSIFY],
         }
 
     def _retrieve_node(self, state: Dict[str, Any]) -> Dict[str, Any]:
+        return self._retrieve_with_top_k(state, self.top_k, N_RETRIEVE)
+
+    def _retrieve_complex_node(self, state: Dict[str, Any]) -> Dict[str, Any]:
+        return self._retrieve_with_top_k(
+            state,
+            self.complex_top_k,
+            N_RETRIEVE_COMPLEX,
+        )
+
+    def _retrieve_with_top_k(
+        self,
+        state: Dict[str, Any],
+        top_k: int,
+        node_name: str,
+    ) -> Dict[str, Any]:
         notebook_id = state.get("notebook_id", "")
         # Ensure the Chroma notebook collection exists so retrieval on an
         # empty notebook returns [] instead of crashing.
@@ -125,10 +151,10 @@ class ContextaGraph:
                 self.vector_store.create_notebook(notebook_id)
             except Exception:
                 pass
-        node = create_retrieval_node(retriever=self.retriever, top_k=self.top_k)
+        node = create_retrieval_node(retriever=self.retriever, top_k=top_k)
         result = node(state)
         path = list(_ensure_list(state.get("retrieval_path")))
-        path.append(N_RETRIEVE)
+        path.append(node_name)
         return {**state, **result, "retrieval_path": path}
 
     def _grade_node(self, state: Dict[str, Any]) -> Dict[str, Any]:
@@ -143,7 +169,11 @@ class ContextaGraph:
             rewriter=self.query_rewriter,
             retriever=self.retriever,
             grader=self.relevance_grader,
-            top_k=self.top_k,
+            top_k=(
+                self.complex_top_k
+                if state.get("complexity") == "complex"
+                else self.top_k
+            ),
             max_retries=self.max_retries,
         )
         result = node(state)
@@ -182,8 +212,12 @@ class ContextaGraph:
         return {**state, **result, "retrieval_path": path}
 
     def _human_approval_node(self, state: Dict[str, Any]) -> Dict[str, Any]:
+        decision = interrupt({
+            "type": "answer_approval",
+            "message": "Approve or reject the generated answer.",
+        })
         node = create_human_approval_node()
-        result = node(state)
+        result = node({**state, "human_approval": decision})
         path = list(_ensure_list(state.get("retrieval_path")))
         path.append(N_HUMAN_APPROVAL)
         return {**state, **result, "retrieval_path": path}
@@ -216,6 +250,39 @@ class ContextaGraph:
             ),
         }
 
+    def _general_conversation_node(self, state: Dict[str, Any]) -> Dict[str, Any]:
+        answer = self.answer_generator.generate_general_response(
+            state.get("query", "")
+        )
+        return {
+            **state,
+            "answer": answer,
+            "final_answer": answer,
+            "retrieved_chunks": [],
+            "relevant_chunks": [],
+            "approval_status": "completed",
+            "retrieval_path": list(
+                _ensure_list(state.get("retrieval_path"))
+                + [N_GENERAL_CONVERSATION]
+            ),
+        }
+
+    def _documents_required_node(self, state: Dict[str, Any]) -> Dict[str, Any]:
+        return {
+            **state,
+            "answer": (
+                "Select or upload course materials before asking a "
+                "document-grounded question. You can still ask me about "
+                "study strategies or how Contexta works."
+            ),
+            "final_answer": None,
+            "approval_status": "completed",
+            "retrieval_path": list(
+                _ensure_list(state.get("retrieval_path"))
+                + [N_DOCUMENTS_REQUIRED]
+            ),
+        }
+
     # ------------------------------------------------------------------
     # Conditional edges
     # ------------------------------------------------------------------
@@ -223,6 +290,12 @@ class ContextaGraph:
         route = state.get("route")
         if route == "retrieval":
             return N_RETRIEVE
+        if route == "expanded_retrieval":
+            return N_RETRIEVE_COMPLEX
+        if route == "general_conversation":
+            return N_GENERAL_CONVERSATION
+        if route == "documents_required":
+            return N_DOCUMENTS_REQUIRED
         if route == "out_of_scope":
             return N_OUT_OF_SCOPE
         return N_CLARIFICATION
@@ -256,23 +329,29 @@ class ContextaGraph:
 
         builder.add_node(N_CLASSIFY, self._classify_node)
         builder.add_node(N_RETRIEVE, self._retrieve_node)
+        builder.add_node(N_RETRIEVE_COMPLEX, self._retrieve_complex_node)
         builder.add_node(N_GRADE, self._grade_node)
         builder.add_node(N_REWRITE, self._rewrite_node)
         builder.add_node(N_GENERATE, self._generate_node)
         builder.add_node(N_EVALUATE, self._evaluate_node)
         builder.add_node(N_RETRY, self._retry_node)
         builder.add_node(N_HUMAN_APPROVAL, self._human_approval_node)
+        builder.add_node(N_GENERAL_CONVERSATION, self._general_conversation_node)
+        builder.add_node(N_DOCUMENTS_REQUIRED, self._documents_required_node)
         builder.add_node(N_OUT_OF_SCOPE, self._out_of_scope_node)
         builder.add_node(N_CLARIFICATION, self._clarification_node)
 
         builder.set_entry_point(N_CLASSIFY)
 
-        # Initial routing: classification -> retrieval / out_of_scope / clarification
+        # Initial routing follows intent, complexity, and data availability.
         builder.add_conditional_edges(
             N_CLASSIFY,
             self._route_after_classify,
             {
                 N_RETRIEVE: N_RETRIEVE,
+                N_RETRIEVE_COMPLEX: N_RETRIEVE_COMPLEX,
+                N_GENERAL_CONVERSATION: N_GENERAL_CONVERSATION,
+                N_DOCUMENTS_REQUIRED: N_DOCUMENTS_REQUIRED,
                 N_OUT_OF_SCOPE: N_OUT_OF_SCOPE,
                 N_CLARIFICATION: N_CLARIFICATION,
             },
@@ -280,6 +359,7 @@ class ContextaGraph:
 
         # Retrieval -> grading
         builder.add_edge(N_RETRIEVE, N_GRADE)
+        builder.add_edge(N_RETRIEVE_COMPLEX, N_GRADE)
 
         # Grading -> rewrite loop or generation
         builder.add_conditional_edges(
@@ -326,6 +406,8 @@ class ContextaGraph:
 
         # Human approval is the HITL interrupt point -> end after decision
         builder.add_edge(N_HUMAN_APPROVAL, END)
+        builder.add_edge(N_GENERAL_CONVERSATION, END)
+        builder.add_edge(N_DOCUMENTS_REQUIRED, END)
         builder.add_edge(N_OUT_OF_SCOPE, END)
         builder.add_edge(N_CLARIFICATION, END)
 
@@ -365,11 +447,10 @@ class ContextaGraph:
         thread_id: str | None = None,
         document_summaries: List[str] | None = None,
     ) -> Dict[str, Any]:
-        """Run the graph to completion (or to a HITL-pending state).
+        """Run the graph until completion or the human-approval interrupt.
 
-        When the answer passes evaluation the graph reaches
-        ``human_approval`` with no decision yet, so ``approval_status`` is
-        ``"pending"`` and the UI can surface a pause-and-resume state.
+        A passing answer pauses at ``human_approval`` and is checkpointed for
+        the UI to resume on the same thread.
         """
         if thread_id is None:
             thread_id = f"notebook-{notebook_id}"
@@ -387,8 +468,12 @@ class ContextaGraph:
         result = self.compiled.invoke(initial_state, config)
         values = dict(result) if result else {}
         values["_thread_id"] = thread_id
-        # Human approval is pending until the user decides.
-        if values.get("approval_status") in (None, ""):
+        snapshot = self.compiled.get_state(config)
+        if (
+            values.get("approval_status") in (None, "")
+            and snapshot
+            and N_HUMAN_APPROVAL in snapshot.next
+        ):
             values["approval_status"] = "pending"
         return values
 
@@ -402,27 +487,28 @@ class ContextaGraph:
             "next": tuple(state.next),
         }
 
-    def update_state(self, thread_id: str, values: Dict[str, Any]) -> None:
-        config = {"configurable": {"thread_id": thread_id}}
-        self.compiled.update_state(config, values)
-
     def resume(self, thread_id: str, decision: bool | None = None) -> Dict[str, Any]:
-        """Record a human-in-the-loop decision and finalize the answer.
-
-        ``decision=True`` approves the generated answer; ``False`` rejects it.
-        """
+        """Resume the graph's pending approval interrupt with the user's decision."""
         config = {"configurable": {"thread_id": thread_id}}
         state = self.compiled.get_state(config)
         values = dict(state.values) if state and state.values else {}
 
         if decision is None:
+            values["_thread_id"] = thread_id
             return values
 
-        values["human_approval"] = decision
-        approved = self._human_approval_node({**values, "human_approval": decision})
-        values.update(approved)
+        if not isinstance(decision, bool):
+            raise ValueError("decision must be True, False, or None.")
 
-        self.compiled.update_state(config, values)
+        if not state or N_HUMAN_APPROVAL not in state.next:
+            raise ValueError("No human approval is pending for this thread.")
+
+        result = self.compiled.invoke(
+            Command(resume=decision),
+            config,
+        )
+        values = dict(result) if result else {}
+        values["_thread_id"] = thread_id
         return values
 
 
