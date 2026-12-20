@@ -14,7 +14,6 @@ from __future__ import annotations
 
 from datetime import datetime
 from html import escape
-import json
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -32,7 +31,6 @@ from backend.app.graph.build_graph import ContextaGraph  # noqa: E402
 from backend.app.embeddings.embedding_model import EmbeddingModel  # noqa: E402
 from backend.app.generation.document_comparator import DocumentComparator  # noqa: E402
 from backend.app.generation.flashcard_generator import FlashcardGenerator  # noqa: E402
-from backend.app.generation.knowledge_map import build_knowledge_map  # noqa: E402
 from backend.app.generation.notebook_documents import (  # noqa: E402
     load_notebook_documents,
 )
@@ -76,7 +74,7 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-SECTIONS = ["Chat", "Sources", "Study tools", "Knowledge map"]
+SECTIONS = ["Chat", "Sources", "Study tools"]
 CATEGORIES = ["Course", "Lecture Notes", "Exam Prep", "Other"]
 SUGGESTED_PROMPTS = [
     "Summarize this lecture and list the key takeaways",
@@ -340,7 +338,6 @@ def initialize_state() -> None:
         "thread_titles",
         "study_outputs_by_notebook",
         "thread_epoch",
-        "knowledge_map_data",
     ):
         if not isinstance(ss.get(key), dict):
             ss[key] = {}
@@ -451,7 +448,6 @@ def _remove_notebook_from_state(idx: int, nb_name: str) -> None:
     st.session_state.thread_titles.pop(nb_name, None)
     st.session_state.thread_epoch.pop(nb_name, None)
     st.session_state.study_outputs_by_notebook.pop(nb_name, None)
-    st.session_state.knowledge_map_data.pop(nb_name, None)
 
     # Fix active index if it pointed at a deleted notebook or is now out of range.
     active = st.session_state.active_notebook_idx
@@ -1385,167 +1381,3 @@ else:
                                             st.markdown(f"- {point}")
                                     else:
                                         st.caption("None identified.")
-
-    # ----------------------------------------------------------- KNOWLEDGE MAP
-    else:
-        st.markdown("#### Knowledge map")
-        st.caption(
-            "Explore how concepts connect across your indexed documents. "
-            "Build the map from your selected sources."
-        )
-
-        km_data = st.session_state.knowledge_map_data.get(active_notebook, {})
-        nodes = km_data.get("nodes", [])
-        edges = km_data.get("edges", [])
-        built = km_data.get("built", False)
-
-        col_build, col_clear = st.columns([3, 1])
-        with col_build:
-            if st.button(
-                "Build knowledge map",
-                key=f"km-build-{active_notebook}",
-                type="primary",
-                use_container_width=True,
-                disabled=ctx_graph is None or not selected_sources,
-            ):
-                try:
-                    with st.spinner("Extracting concepts and relationships..."):
-                        km_nodes, km_edges = build_knowledge_map(
-                            llm_client=ctx_graph.llm_client,
-                            vector_store=ctx_graph.vector_store,
-                            notebook_id=active_notebook,
-                            document_names=selected_sources,
-                            max_concepts=40,
-                        )
-                    st.session_state.knowledge_map_data[active_notebook] = {
-                        "nodes": km_nodes,
-                        "edges": km_edges,
-                        "built": True,
-                    }
-                    st.rerun()
-                except Exception as exc:  # noqa: BLE001
-                    st.error(f"Could not build knowledge map: {exc}")
-        with col_clear:
-            if st.button(
-                "Clear",
-                key=f"km-clear-{active_notebook}",
-                use_container_width=True,
-            ):
-                st.session_state.knowledge_map_data.pop(active_notebook, None)
-                st.rerun()
-
-        if not selected_sources:
-            st.info("Select at least one document in Sources to build the map.")
-        elif not built:
-            st.info("Click “Build knowledge map” to generate the graph.")
-        else:
-            st.markdown(
-                f"**{len(nodes)} concepts** · "
-                f"**{len(edges)} relationships**"
-            )
-
-            # Render interactive vis-network graph
-            nodes_js = json.dumps(nodes)
-            edges_js = json.dumps(edges)
-
-            html = f"""
-            <!DOCTYPE html>
-            <html>
-            <head>
-              <script type="text/javascript" src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
-              <style>
-                #network {{
-                  width: 100%;
-                  height: 500px;
-                  border: 1px solid #e2e8f0;
-                  border-radius: 8px;
-                }}
-              </style>
-            </head>
-            <body>
-              <div id="network"></div>
-              <script>
-                var nodes = new vis.DataSet({nodes_js});
-                var edges = new vis.DataSet({edges_js});
-                var container = document.getElementById("network");
-                var data = {{ nodes: nodes, edges: edges }};
-                var options = {{
-                  nodes: {{
-                    shape: "dot",
-                    size: 16,
-                    font: {{ size: 14, color: "#1e293b" }},
-                    borderWidth: 2,
-                    shadow: true
-                  }},
-                  edges: {{
-                    font: {{ size: 11, color: "#64748b", align: "middle" }},
-                    arrows: {{ to: {{ enabled: false }} }},
-                    color: {{ inherit: false }},
-                    smooth: {{ type: "horizontal" }}
-                  }},
-                  physics: {{
-                    enabled: true,
-                    solver: "forceAtlas2Based",
-                    stabilization: true
-                  }},
-                  interaction: {{
-                    hover: true,
-                    selectable: true,
-                    navigationButtons: true,
-                    keyboard: true
-                  }},
-                  groups: {{
-                    Person: {{ color: {{ background: "#3b82f6", border: "#2563eb" }} }},
-                    Technology: {{ color: {{ background: "#10b981", border: "#059669" }} }},
-                    Concept: {{ color: {{ background: "#6366f1", border: "#4f46e5" }} }},
-                    Organization: {{ color: {{ background: "#f59e0b", border: "#d97706" }} }},
-                    Method: {{ color: {{ background: "#ec4899", border: "#db2777" }} }},
-                    Metric: {{ color: {{ background: "#ef4444", border: "#dc2626" }} }}
-                  }}
-                }};
-                var network = new vis.Network(container, data, options);
-                network.on("click", function (params) {{
-                  if (params.nodes.length > 0) {{
-                    var nodeId = params.nodes[0];
-                    var node = nodes.get(nodeId);
-                    if (node) {{
-                      window.parent.postMessage({{type: "nodeSelected", nodeId: nodeId, label: node.label}}, "*");
-                    }}
-                  }}
-                }});
-              </script>
-            </body>
-            </html>
-            """
-
-            components.html(html, height=540)
-
-            # Node details inspector
-            if nodes:
-                st.markdown("#### Concept details")
-                node_labels = [n["label"] for n in nodes]
-                selected_label = st.selectbox(
-                    "Select a concept",
-                    options=node_labels,
-                    key=f"km-node-select-{active_notebook}",
-                )
-                if selected_label:
-                    node = next((n for n in nodes if n["label"] == selected_label), None)
-                    if node:
-                        col1, col2 = st.columns(2)
-                        with col1:
-                            st.markdown(f"**Label:** {node['label']}")
-                            st.markdown(f"**Group:** {node['group']}")
-                        with col2:
-                            related = [
-                                e for e in edges
-                                if e["from"] == node["id"] or e["to"] == node["id"]
-                            ]
-                            st.markdown(f"**Connections:** {len(related)}")
-                            for e in related[:5]:
-                                other = e["to"] if e["from"] == node["id"] else e["from"]
-                                other_label = next(
-                                    (n["label"] for n in nodes if n["id"] == other),
-                                    other,
-                                )
-                                st.markdown(f"- {e['label']} → {other_label}")
