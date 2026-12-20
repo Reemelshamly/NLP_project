@@ -28,6 +28,32 @@ def test_summarize_short_document():
     assert len(llm.calls) == 1
 
 
+def test_default_chunking_reduces_llm_calls_and_reports_progress():
+    llm = FakeLLM([
+        "First section summary.",
+        "Second section summary.",
+        "Combined document summary.",
+    ])
+    progress = []
+    summarizer = DocumentSummarizer(llm)
+    text = " ".join(f"word{index}" for index in range(1000))
+
+    result = summarizer.summarize_document(
+        text,
+        progress_callback=lambda stage, completed, total: progress.append(
+            (stage, completed, total)
+        ),
+    )
+
+    assert result == "Combined document summary."
+    assert len(llm.calls) == 3
+    assert progress == [
+        ("summarizing", 1, 2),
+        ("summarizing", 2, 2),
+        ("combining", 0, 2),
+    ]
+
+
 def test_summarize_long_document():
     llm = FakeLLM([
         "First section summary.",
@@ -48,6 +74,43 @@ def test_summarize_long_document():
     assert len(llm.calls) == 3
     assert "First section summary." in llm.calls[2][1]["content"]
     assert "Second section summary." in llm.calls[2][1]["content"]
+
+
+def test_long_document_reduces_summaries_in_bounded_batches():
+    class RepeatingLLM:
+        def __init__(self):
+            self.calls = []
+
+        def generate(self, messages):
+            self.calls.append(messages)
+            return "Brief section summary."
+
+    llm = RepeatingLLM()
+    summarizer = DocumentSummarizer(
+        llm,
+        chunk_size=1,
+        overlap=0,
+    )
+    text = " ".join(f"word{index}" for index in range(65))
+
+    result = summarizer.summarize_document(text)
+
+    reduction_prompts = [
+        call[1]["content"]
+        for call in llm.calls
+        if "Section summaries:" in call[1]["content"]
+    ]
+    assert result == "Brief section summary."
+    assert len(reduction_prompts) > 1
+    assert all(
+        sum(
+            line.startswith("Section ")
+            and line.endswith(":")
+            and line[len("Section "):-1].isdigit()
+            for line in prompt.splitlines()
+        ) <= 8
+        for prompt in reduction_prompts
+    )
 
 
 def test_invalid_llm_client():

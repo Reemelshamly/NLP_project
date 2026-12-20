@@ -9,12 +9,16 @@ class FakeLLM:
     """Fake LLM client for testing without external API calls."""
 
     def __init__(self, response):
-        self.response = response
+        self.responses = response if isinstance(response, list) else [response]
         self.received_messages = None
+        self.calls = []
 
     def generate(self, messages):
         self.received_messages = messages
-        return self.response
+        self.calls.append(messages)
+        if len(self.responses) > 1:
+            return self.responses.pop(0)
+        return self.responses[0]
 
 
 @pytest.fixture
@@ -225,15 +229,43 @@ def test_missing_grades_list(documents):
         grader.grade_documents("Question?", documents)
 
 
-def test_wrong_number_of_grades(documents):
-    grader = RelevanceGrader(FakeLLM(json.dumps({
-        "grades": [
-            {"index": 0, "relevant": True, "reason": "Relevant."}
-        ]
-    })))
+def test_omitted_grade_is_retried_individually(documents):
+    llm = FakeLLM([
+        json.dumps({
+            "grades": [
+                {"index": 0, "relevant": True, "reason": "Relevant."}
+            ]
+        }),
+        json.dumps({
+            "relevant": False,
+            "reason": "The chunk is unrelated to Python.",
+        }),
+    ])
+    grader = RelevanceGrader(llm)
 
-    with pytest.raises(ValueError, match="exactly one grade"):
-        grader.grade_documents("Question?", documents)
+    result = grader.grade_documents("What is Python?", documents)
+
+    assert len(llm.calls) == 2
+    assert len(result["relevant_chunks"]) == 1
+    assert len(result["irrelevant_chunks"]) == 1
+    assert result["relevant_chunks"][0]["id"] == "chunk_1"
+    assert result["irrelevant_chunks"][0]["id"] == "chunk_2"
+    assert "Cooking requires fresh ingredients." in llm.calls[1][1]["content"]
+
+
+def test_invalid_individual_retry_response_fails_explicitly(documents):
+    llm = FakeLLM([
+        json.dumps({
+            "grades": [
+                {"index": 0, "relevant": True, "reason": "Relevant."}
+            ]
+        }),
+        json.dumps({"relevant": "no", "reason": "Unrelated."}),
+    ])
+    grader = RelevanceGrader(llm)
+
+    with pytest.raises(ValueError, match="boolean relevant"):
+        grader.grade_documents("What is Python?", documents)
 
 
 def test_duplicate_document_indices_are_rejected(documents):

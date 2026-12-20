@@ -12,3 +12,6 @@ pytest
 python-pptx
 sentence-transformers
 rank-bm25
+streamlit
+groq
+openai

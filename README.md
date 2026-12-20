@@ -39,7 +39,7 @@ Contexta aims to:
 | Reranking | Cross-Encoder |
 | Language Model | API-based LLM |
 | Backend | FastAPI |
-| Frontend | React + TypeScript |
+| Frontend | Streamlit UI prototype (backend integration pending) |
 | Version Control | Git and GitHub |
 | Experimentation | Jupyter Notebook |
 
@@ -542,3 +542,28 @@ By the end of development, Contexta should provide:
 **Development Approach:** Collaborative, modular, experiment-driven development
 
 **Core Principle:** Every member contributes to the technical development of Contexta. Individual responsibilities are distributed across tasks, while implementation, integration, testing, and evaluation remain shared team responsibilities.
+
+## Streamlit interface
+
+The Streamlit app connects directly to the Python backend. Uploaded PDF, PPTX,
+and TXT files are extracted, chunked, embedded, and stored in the notebook's
+persistent ChromaDB collection. Question answering uses the LangGraph workflow.
+The Study Tools tab exposes document summaries, quizzes, flashcards, and
+comparisons using the indexed notebook content.
+Notebook and conversation lists are still held in Streamlit session state, and
+the app does not expose a FastAPI service or a React frontend.
+
+Install the project requirements, then run from the project root:
+
+```bash
+python -m streamlit run frontend/app.py
+```
+
+Set the API key for the selected provider in the environment or a local `.env`
+file: `GROQ_API_KEY`, `OPENAI_API_KEY`, or `OPENROUTER_API_KEY`. Groq remains
+the default primary provider. To fall back to OpenRouter when Groq returns a
+rate-limit error, set `CTX_LLM_FALLBACK_PROVIDER=openrouter` and provide
+`OPENROUTER_API_KEY`. The fallback uses `CTX_LLM_MODEL` by default; override it
+with `CTX_LLM_FALLBACK_MODEL` if needed. Alternatively, set
+`CTX_LLM_PROVIDER=openrouter` to use OpenRouter as the primary provider.
+Document ingestion itself does not require an LLM key.

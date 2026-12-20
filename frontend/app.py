@@ -1,0 +1,1220 @@
+"""Streamlit UI for Contexta — Agentic RAG Knowledge Assistant.
+
+Redesign goals:
+- One clear path: add sources -> pick what to include -> ask -> review
+- Section navigation instead of nested tabs (and buttons can jump between sections)
+- Agent internals (routing, evaluation) tucked into a per-answer "How this answer was produced"
+- Citations shown as chips under each answer
+- Helpful empty states, suggested questions, spinners, and approval flow in context
+- Highlighter-on-notebook-paper theme: dot-grid paper, ink lines, yellow highlighter actions,
+  answers in a reading serif with highlighted margin notes for sources
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from html import escape
+import sys
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+import streamlit as st
+
+# ---------------------------------------------------------------------------
+# Backend (LangGraph agent) integration
+# ---------------------------------------------------------------------------
+_PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(_PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(_PROJECT_ROOT))
+
+from backend.app.graph.build_graph import ContextaGraph  # noqa: E402
+from backend.app.embeddings.embedding_model import EmbeddingModel  # noqa: E402
+from backend.app.generation.document_comparator import DocumentComparator  # noqa: E402
+from backend.app.generation.flashcard_generator import FlashcardGenerator  # noqa: E402
+from backend.app.generation.notebook_documents import (  # noqa: E402
+    load_notebook_documents,
+)
+from backend.app.generation.quiz_generator import QuizGenerator  # noqa: E402
+from backend.app.generation.summarizer import DocumentSummarizer  # noqa: E402
+from backend.app.ingestion.document_ingestor import (  # noqa: E402
+    ingest_uploaded_document,
+)
+from backend.app.vectorstore.chroma_store import ChromaStore  # noqa: E402
+
+
+@st.cache_resource
+def get_ctx_graph() -> ContextaGraph:
+    """Build and cache the LangGraph agent for the session."""
+    return ContextaGraph()
+
+
+@st.cache_resource
+def get_vector_store() -> ChromaStore:
+    """Provide persistent notebook storage independently from model loading."""
+    return ChromaStore()
+
+
+@st.cache_resource
+def get_ingestion_resources() -> tuple[ChromaStore, EmbeddingModel]:
+    """Provide ingestion resources when the LLM graph is not configured."""
+    return get_vector_store(), EmbeddingModel()
+
+
+def agent_thread_id(active_notebook: str, epoch: int = 0) -> str:
+    safe = "".join(
+        c if c.isalnum() or c in ("-", "_") else "-" for c in active_notebook.strip()
+    )
+    return f"ctx-{safe.lower()}-{epoch}"
+
+
+st.set_page_config(
+    page_title="Contexta | Knowledge Assistant",
+    page_icon="✳",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
+
+SECTIONS = ["Chat", "Sources", "Study tools", "Knowledge map"]
+CATEGORIES = ["Research", "Finance", "Healthcare", "Policy"]
+SUGGESTED_PROMPTS = [
+    "Summarize the key points across these sources",
+    "What are the main findings or conclusions?",
+    "List important terms and their definitions",
+]
+ROUTE_LABELS = {
+    "retrieval": "Searched your documents",
+    "out_of_scope": "Question is outside your documents",
+    "clarification": "Needed a clearer question",
+}
+
+# ---------------------------------------------------------------------------
+# THEME
+# ---------------------------------------------------------------------------
+st.markdown(
+    """
+    <style>
+    @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Newsreader:opsz,wght@6..72,400..600&display=swap');
+
+    :root {
+        --paper: #f4f5f9;
+        --dots: #cfd4e2;
+        --surface: #ffffff;
+        --ink: #12141c;
+        --ink-2: #4b5263;
+        --muted: #7c8294;
+        --line: #d8dbe6;
+        --hl: #7ee2b8;
+        --hl-soft: #e3f8ef;
+        --cobalt: #2b44ff;
+        --cobalt-soft: #e8ebff;
+        --danger: #c42b1c;
+        --c-research: #2b44ff;
+        --c-finance: #0e9f6e;
+        --c-healthcare: #f25c54;
+        --c-policy: #9b51e0;
+        --c-other: #12141c;
+        --ui: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", sans-serif;
+        --read: "Newsreader", Georgia, "Times New Roman", serif;
+    }
+
+    .stApp { background: var(--paper); color: var(--ink); }
+    [data-testid="stAppViewContainer"], [data-testid="stMain"] {
+        background-color: var(--paper);
+        background-image: radial-gradient(circle at 1px 1px, var(--dots) 1px, transparent 0);
+        background-size: 24px 24px;
+        color: var(--ink);
+    }
+    .stApp, .stApp button, .stApp input, .stApp textarea, .stApp select { font-family: var(--ui); }
+
+    header[data-testid="stHeader"] { background: transparent; }
+    [data-testid="stToolbarActions"], [data-testid="stAppDeployButton"],
+    button[data-testid="stMainMenuButton"], footer { display: none !important; }
+
+    .block-container { max-width: 1120px; padding: 2.25rem 2rem 6rem; }
+
+    h1, h2, h3, h4 { color: var(--ink); font-family: var(--ui); letter-spacing: -0.02em; font-weight: 700; }
+    .page-title { font-family: var(--ui); font-size: 2.4rem; font-weight: 700; letter-spacing: -0.035em; line-height: 1.08; color: var(--ink); margin: 0 0 0.3rem; }
+    .page-sub { color: var(--ink-2); font-size: 0.98rem; margin: 0 0 1rem; }
+    [data-testid="stCaptionContainer"] { color: var(--muted); }
+    .stApp :focus-visible { outline: 2px solid var(--cobalt) !important; outline-offset: 2px; }
+
+    /* ---- Buttons: quiet by default, highlighter "stickers" for the main action ---- */
+    [data-testid="stMain"] [data-testid="stButton"] button,
+    [data-testid="stMain"] [data-testid="stDownloadButton"] button,
+    [data-testid="stMain"] [data-testid="stPopover"] button {
+        background: var(--surface);
+        color: var(--ink);
+        border: 1px solid #c5cad9;
+        border-radius: 10px;
+        font-weight: 600;
+        font-size: 0.92rem;
+        min-height: 2.5rem;
+        box-shadow: none;
+        transition: border-color 120ms ease, transform 120ms ease, box-shadow 120ms ease;
+    }
+    [data-testid="stMain"] button p { color: inherit; }
+    [data-testid="stMain"] [data-testid="stButton"] button:hover,
+    [data-testid="stMain"] [data-testid="stDownloadButton"] button:hover,
+    [data-testid="stMain"] [data-testid="stPopover"] button:hover { border-color: var(--ink); color: var(--ink); background: var(--surface); }
+    [data-testid="stMain"] button[kind="primary"],
+    [data-testid="stMain"] button[data-testid="stBaseButton-primary"] {
+        background: var(--hl);
+        color: var(--ink);
+        border: 1.5px solid var(--ink);
+        box-shadow: 2px 2px 0 var(--ink);
+        font-weight: 700;
+    }
+    [data-testid="stMain"] button[kind="primary"]:hover,
+    [data-testid="stMain"] button[data-testid="stBaseButton-primary"]:hover {
+        background: var(--hl); color: var(--ink); border-color: var(--ink);
+        transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--ink);
+    }
+    [data-testid="stMain"] button[kind="primary"]:active,
+    [data-testid="stMain"] button[data-testid="stBaseButton-primary"]:active {
+        transform: translate(2px, 2px); box-shadow: 0 0 0 var(--ink);
+    }
+
+    [data-testid="stTextInput"] input,
+    [data-testid="stSelectbox"] [data-baseweb="select"] > div,
+    [data-testid="stMultiSelect"] [data-baseweb="select"] > div {
+        background: var(--surface); border-radius: 10px; border-color: #c5cad9;
+    }
+    [data-testid="stVerticalBlockBorderWrapper"] { background: var(--surface); border-radius: 12px; border-color: var(--line); }
+
+    [data-testid="stSegmentedControl"] { margin: 0.25rem 0 1.5rem; }
+    [data-testid="stSegmentedControl"] button { font-family: var(--ui); font-weight: 600; }
+
+    /* ---- Sidebar: light paper, notebooks as colored spines ---- */
+    [data-testid="stSidebar"] {
+        background: #eceef6;
+        border-right: 1.5px solid var(--ink);
+        min-width: 270px !important; width: 270px !important;
+    }
+    [data-testid="stSidebar"] * { color: var(--ink); }
+    [data-testid="stSidebar"] [data-testid="stVerticalBlock"] { gap: 0.2rem; }
+    [data-testid="stSidebar"] [data-testid="stCaptionContainer"] p { color: var(--muted); font-size: 0.8rem; padding: 1rem 0.5rem 0.2rem; margin: 0; }
+    .brand { display: flex; align-items: center; gap: 0.65rem; padding: 0.4rem 0.5rem 1.1rem; }
+    .brand-name {
+        display: inline-block;
+        font-family: var(--ui); font-size: 1.65rem; font-weight: 800; letter-spacing: -0.05em; line-height: 1.05;
+        background: linear-gradient(transparent 60%, var(--hl) 60%);
+        padding: 0 0.15rem;
+    }
+    .brand-tag { font-size: 0.76rem; color: var(--ink-2) !important; margin-top: 0.3rem; }
+
+    [data-testid="stSidebar"] [data-testid="stButton"] button {
+        width: 100%; justify-content: flex-start; text-align: left;
+        background: transparent; border: 0; border-left: 4px solid transparent;
+        border-radius: 0 10px 10px 0;
+        font-size: 0.93rem; font-weight: 500; min-height: 2.35rem; padding: 0.35rem 0.75rem; box-shadow: none;
+    }
+    [data-testid="stSidebar"] [data-testid="stButton"] button:hover { background: #ffffff; }
+    [data-testid="stSidebar"] button[kind="primary"],
+    [data-testid="stSidebar"] button[data-testid="stBaseButton-primary"] { background: #ffffff; font-weight: 700; }
+    [data-testid="stSidebar"] button[kind="primary"] p,
+    [data-testid="stSidebar"] button[data-testid="stBaseButton-primary"] p {
+        display: inline; background: linear-gradient(transparent 58%, var(--hl) 58%);
+    }
+    .st-key-sb-new button {
+        background: var(--hl) !important; border: 1.5px solid var(--ink) !important; border-radius: 10px !important;
+        box-shadow: 2px 2px 0 var(--ink) !important; justify-content: center !important; font-weight: 700 !important; margin: 0 0 0.5rem;
+    }
+    [class*="st-key-sidebar-nb-research-"] button { border-left-color: var(--c-research); }
+    [class*="st-key-sidebar-nb-finance-"] button { border-left-color: var(--c-finance); }
+    [class*="st-key-sidebar-nb-healthcare-"] button { border-left-color: var(--c-healthcare); }
+    [class*="st-key-sidebar-nb-policy-"] button { border-left-color: var(--c-policy); }
+    [class*="st-key-sidebar-nb-other-"] button { border-left-color: var(--c-other); }
+    [data-testid="stSidebar"] [data-testid="stTextInput"] input { background: #fff; border: 1px solid #c5cad9; }
+
+    /* ---- Notebook shelf: each card has a spine in its category color ---- */
+    [class*="st-key-nbcard-"] { padding: 0.3rem 0.25rem 0.3rem 0.75rem; box-shadow: inset 7px 0 0 var(--c-other); border-radius: 12px; }
+    [class*="st-key-nbcard-research-"] { box-shadow: inset 7px 0 0 var(--c-research); }
+    [class*="st-key-nbcard-finance-"] { box-shadow: inset 7px 0 0 var(--c-finance); }
+    [class*="st-key-nbcard-healthcare-"] { box-shadow: inset 7px 0 0 var(--c-healthcare); }
+    [class*="st-key-nbcard-policy-"] { box-shadow: inset 7px 0 0 var(--c-policy); }
+    .nb-title { font-family: var(--ui); font-size: 1.3rem; font-weight: 700; letter-spacing: -0.025em; color: var(--ink); line-height: 1.15; }
+    .nb-meta { color: var(--ink-2); font-size: 0.86rem; margin: 0.4rem 0 0.35rem; }
+    .nb-preview { font-family: var(--read); color: var(--ink-2); font-size: 0.98rem; line-height: 1.5; min-height: 2.9rem; margin-bottom: 0.8rem; }
+    .tag { display: inline-block; font-size: 0.76rem; font-weight: 600; padding: 0.1rem 0.55rem; border-radius: 6px; background: #eef0f7; color: var(--ink-2); margin: 0.4rem 0.3rem 0 0; }
+    .tag-status { background: var(--hl-soft); color: var(--ink); }
+
+    /* ---- Chat reads like notebook entries: question, then answer with margin notes ---- */
+    [data-testid="stChatMessage"] { background: transparent; border: 0; padding: 0.5rem 0 0.9rem; margin: 0; }
+    [data-testid="stChatMessage"] [data-testid^="stChatMessageAvatar"] { display: none; }
+    [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) { border-top: 1.5px dashed #b9bfd1; padding-top: 1.1rem; }
+    [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) p {
+        font-family: var(--ui); font-size: 1.4rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.3; color: var(--ink);
+    }
+    [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) p::before { content: "Q  "; color: var(--cobalt); }
+    [data-testid="stChatMessage"]:not(:has([data-testid="stChatMessageAvatarUser"])) [data-testid="stMarkdownContainer"] p,
+    [data-testid="stChatMessage"]:not(:has([data-testid="stChatMessageAvatarUser"])) [data-testid="stMarkdownContainer"] li {
+        font-family: var(--read); font-size: 1.12rem; line-height: 1.72; color: #1c1f2a;
+    }
+    [data-testid="stChatInput"] {
+        background: var(--surface); border: 1.5px solid var(--ink); border-radius: 12px; box-shadow: 3px 3px 0 var(--ink);
+    }
+    [data-testid="stChatInput"]:focus-within { border-color: var(--cobalt); box-shadow: 3px 3px 0 var(--cobalt); }
+
+    .margin-head { font-size: 0.82rem; font-weight: 600; color: var(--ink-2); margin: 0.3rem 0 0.55rem; }
+    .note { font-family: var(--ui); font-size: 0.84rem; line-height: 1.4; color: var(--ink); background: var(--hl-soft); border-left: 4px solid var(--hl); border-radius: 2px 8px 8px 2px; padding: 0.5rem 0.65rem; margin-bottom: 0.5rem; }
+    .note-n { display: inline-block; min-width: 1.25rem; height: 1.25rem; line-height: 1.25rem; text-align: center; border-radius: 50%; background: var(--ink); color: #fff; font-size: 0.72rem; font-weight: 700; margin-right: 0.45rem; }
+
+    .approval { background: var(--hl-soft); border: 1.5px solid var(--ink); border-radius: 12px; padding: 0.85rem 1.1rem; color: var(--ink); font-size: 0.95rem; margin: 0.5rem 0 0.75rem; }
+    .approval strong { color: var(--ink); }
+
+    /* Suggested questions become index cards */
+    [class*="st-key-suggest-"] button {
+        min-height: 5.6rem; text-align: left; justify-content: flex-start; align-items: flex-start;
+        padding: 0.9rem 1rem; font-family: var(--read); font-size: 1.05rem; font-weight: 500; line-height: 1.4; white-space: normal;
+        background: var(--surface); border: 1px solid #c5cad9; border-top: 4px solid var(--hl); border-radius: 4px 4px 12px 12px;
+    }
+    [class*="st-key-suggest-"] button:hover { background: var(--hl-soft); border-color: var(--ink); border-top-color: var(--hl); }
+
+    .empty { text-align: center; padding: 2.5rem 1rem 1.25rem; }
+    .empty .mark { display: inline-grid; place-items: center; width: 2.9rem; height: 2.9rem; border-radius: 50%; background: var(--hl); border: 1.5px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); font-weight: 800; font-size: 1.15rem; color: var(--ink); }
+    .empty .head { font-family: var(--ui); font-size: 1.7rem; font-weight: 700; letter-spacing: -0.03em; margin: 0.9rem 0 0.35rem; color: var(--ink); }
+    .empty .body { font-family: var(--read); color: var(--ink-2); max-width: 31rem; margin: 0 auto 1.1rem; font-size: 1.08rem; line-height: 1.6; }
+
+    @media (max-width: 900px) {
+        .block-container { padding: 1rem 1rem 6rem; }
+        .page-title { font-size: 1.7rem; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+# ---------------------------------------------------------------------------
+# SESSION STATE
+# ---------------------------------------------------------------------------
+def initialize_state() -> None:
+    ss = st.session_state
+    raw = ss.get("notebooks")
+    cleaned = []
+    for item in raw if isinstance(raw, list) else []:
+        if not isinstance(item, dict):
+            continue
+        name = item.get("name")
+        if not isinstance(name, str) or not name.strip():
+            continue
+        cleaned.append({
+            "name": name,
+            "tags": list(item["tags"]) if isinstance(item.get("tags"), list) else [],
+            "sources_count": item.get("sources_count", 0),
+            "preview": item.get("preview", "No sources yet."),
+            "status": item.get("status", "Ready for sources"),
+        })
+    ss.notebooks = cleaned
+
+    for key in (
+        "sources_by_notebook",
+        "selected_sources_by_notebook",
+        "messages_by_notebook",
+        "thread_titles",
+        "study_outputs_by_notebook",
+        "thread_epoch",
+    ):
+        if not isinstance(ss.get(key), dict):
+            ss[key] = {}
+
+    idx = ss.get("active_notebook_idx", 0)
+    if not isinstance(idx, int) or not 0 <= idx < len(cleaned):
+        idx = 0
+    ss.active_notebook_idx = idx
+    ss.setdefault("current_view", "library")
+    ss.setdefault("workspace_section", "Chat")
+    if not cleaned:
+        ss.current_view = "library"
+
+
+initialize_state()
+
+has_notebooks = bool(st.session_state.notebooks)
+active_notebook: Optional[str] = (
+    st.session_state.notebooks[st.session_state.active_notebook_idx]["name"]
+    if has_notebooks
+    else None
+)
+sources: List[str] = (
+    st.session_state.sources_by_notebook.setdefault(active_notebook, [])
+    if active_notebook
+    else []
+)
+selected_sources: List[str] = (
+    [
+        s
+        for s in sources
+        if s in st.session_state.selected_sources_by_notebook.get(active_notebook, [])
+    ]
+    if active_notebook
+    else []
+)
+
+ctx_graph = None
+graph_thread = None
+if active_notebook:
+    if "ctx_graph" not in st.session_state:
+        try:
+            with st.spinner("Preparing your workspace..."):
+                st.session_state.ctx_graph = get_ctx_graph()
+        except Exception as exc:  # noqa: BLE001
+            st.session_state.ctx_graph = None
+            st.session_state.llm_error = str(exc)
+    ctx_graph = st.session_state.ctx_graph
+    if ctx_graph is not None:
+        graph_thread = agent_thread_id(
+            active_notebook,
+            st.session_state.thread_epoch.get(active_notebook, 0),
+        )
+
+# ---------------------------------------------------------------------------
+# CALLBACKS & HELPERS
+# ---------------------------------------------------------------------------
+def _open_notebook(idx: int, section: str = "Chat") -> None:
+    st.session_state.active_notebook_idx = idx
+    st.session_state.current_view = "workspace"
+    st.session_state.workspace_section = section
+
+
+def _show_library() -> None:
+    st.session_state.current_view = "library"
+
+
+def _goto(section: str) -> None:
+    st.session_state.workspace_section = section
+
+
+def _queue_prompt(text: str) -> None:
+    st.session_state.queued_prompt = text
+
+
+def _chunk_sources(chunks: List[Dict[str, Any]]) -> List[str]:
+    labels: List[str] = []
+    for chunk in chunks[:5]:
+        meta = chunk.get("metadata", {}) or {}
+        name = meta.get("document_name") or meta.get("source") or "Unknown source"
+        page = meta.get("page_number")
+        label = f"{name}, p. {page}" if page is not None else str(name)
+        if label not in labels:
+            labels.append(label)
+    return labels
+
+
+def _assistant_message(result: Dict[str, Any], pending: bool = False) -> Dict[str, Any]:
+    """Turn a graph result into a chat message (answer + citations + agent details)."""
+    return {
+        "role": "assistant",
+        "content": result.get("answer") or "",
+        "sources": _chunk_sources(result.get("retrieved_chunks", []) or []),
+        "meta": {
+            "route": result.get("route"),
+            "path": result.get("retrieval_path", []) or [],
+            "evaluation": result.get("answer_evaluation") or {},
+            "approval": result.get("approval_status"),
+            "needs_rewrite": result.get("needs_rewrite"),
+            "answer_retry_count": result.get("answer_retry_count", 0),
+        },
+        "_hitl_pending": pending,
+    }
+
+
+def _finalize_pending_message(result: Dict[str, Any], notebook_name: str) -> None:
+    messages = st.session_state.messages_by_notebook.setdefault(notebook_name, [])
+    new_message = _assistant_message(result)
+    for index in range(len(messages) - 1, -1, -1):
+        if messages[index].get("_hitl_pending"):
+            messages[index] = new_message
+            return
+    messages.append(new_message)
+
+
+def render_meta(meta: Dict[str, Any]) -> None:
+    lines = []
+    if meta.get("route"):
+        lines.append(f"**What happened:** {ROUTE_LABELS.get(meta['route'], meta['route'])}")
+    if meta.get("path"):
+        lines.append("**Steps:** " + " → ".join(str(p) for p in meta["path"]))
+    ev = meta.get("evaluation") or {}
+    if ev:
+        verdict = "passed" if ev.get("passed") else "needs review"
+        lines.append(
+            f"**Quality check:** {verdict} · faithfulness {ev.get('faithfulness_score', '-')}"
+            f" · relevance {ev.get('relevance_score', '-')}"
+        )
+    if meta.get("needs_rewrite"):
+        lines.append("**Search refined:** your question was rewritten to find better passages.")
+    if meta.get("answer_retry_count"):
+        lines.append(f"**Answer retries:** {meta['answer_retry_count']}")
+    if meta.get("approval"):
+        lines.append(f"**Human approval:** {meta['approval']}")
+    if lines:
+        with st.expander("How this answer was produced"):
+            st.markdown("\n\n".join(lines))
+
+
+def render_message(message: Dict[str, Any]) -> None:
+    """Questions read like entries; answers carry their sources as margin notes."""
+    with st.chat_message(message["role"]):
+        if message["role"] == "user":
+            st.markdown(message["content"])
+            return
+        cites = message.get("sources") or []
+        if cites:
+            body, margin = st.columns([5, 2], gap="large")
+        else:
+            body, margin = st.container(), None
+        with body:
+            st.markdown(message["content"] or "_No answer was generated._")
+            if message.get("_hitl_pending"):
+                st.caption("Waiting for your approval below.")
+            if message.get("meta"):
+                render_meta(message["meta"])
+        if margin is not None:
+            notes = "".join(
+                f'<div class="note"><span class="note-n">{n}</span>{escape(c)}</div>'
+                for n, c in enumerate(cites, start=1)
+            )
+            margin.markdown(
+                f'<div class="margin-head">Where this came from</div>{notes}',
+                unsafe_allow_html=True,
+            )
+
+
+def export_thread() -> str:
+    lines = ["# Contexta conversation", ""]
+    for message in st.session_state.messages_by_notebook.get(active_notebook, []):
+        speaker = "You" if message["role"] == "user" else "Contexta"
+        lines.extend([f"## {speaker}", "", message["content"], ""])
+        if message.get("sources"):
+            lines.extend(["**Sources:** " + "; ".join(message["sources"]), ""])
+    lines.append(f"_Exported {datetime.now().astimezone().isoformat(timespec='minutes')}_")
+    return "\n".join(lines)
+
+
+def reset_conversation() -> None:
+    nb = active_notebook
+    st.session_state.messages_by_notebook[nb] = []
+    st.session_state.thread_titles[nb] = "New conversation"
+    # A new thread id gives the agent a clean memory for the new conversation.
+    st.session_state.thread_epoch[nb] = st.session_state.thread_epoch.get(nb, 0) + 1
+    st.session_state.pop("graph_result", None)
+    st.toast("Started a new conversation.")
+
+
+def empty_state(icon: str, head: str, body: str) -> None:
+    st.markdown(
+        f'<div class="empty"><div class="mark">{icon}</div>'
+        f'<div class="head">{escape(head)}</div>'
+        f'<div class="body">{escape(body)}</div></div>',
+        unsafe_allow_html=True,
+    )
+
+
+@st.dialog("Rename conversation")
+def rename_thread_dialog() -> None:
+    new_title = st.text_input(
+        "Title",
+        value=st.session_state.thread_titles.get(active_notebook, ""),
+        max_chars=80,
+    )
+    if st.button("Save name", type="primary", use_container_width=True):
+        if new_title.strip():
+            st.session_state.thread_titles[active_notebook] = new_title.strip()
+            st.toast("Conversation renamed.")
+        st.rerun()
+
+
+@st.dialog("Create a notebook")
+def create_notebook_dialog() -> None:
+    st.caption("A notebook keeps related documents and conversations together.")
+    with st.form("create-notebook-form"):
+        name = st.text_input(
+            "Notebook name", max_chars=60, placeholder="e.g. Climate policy research"
+        )
+        category = st.selectbox("Category", CATEGORIES)
+        submitted = st.form_submit_button(
+            "Create notebook", type="primary", use_container_width=True
+        )
+    if not submitted:
+        return
+    notebook_name = name.strip()
+    existing = {nb["name"].casefold() for nb in st.session_state.notebooks}
+    if not notebook_name:
+        st.error("Enter a notebook name.")
+        return
+    if notebook_name.casefold() in existing:
+        st.error("A notebook with that name already exists. Choose a different name.")
+        return
+    try:
+        with st.spinner("Creating your notebook..."):
+            store = ctx_graph.vector_store if ctx_graph is not None else get_vector_store()
+            store.create_notebook(notebook_name)
+    except Exception as exc:  # noqa: BLE001
+        st.error(f"Could not create the notebook: {exc}")
+        return
+
+    st.session_state.notebooks.append({
+        "name": notebook_name,
+        "tags": [category],
+        "sources_count": 0,
+        "preview": "No documents yet. Add a PDF, PPTX, or TXT file to get started.",
+        "status": "Ready for sources",
+    })
+    st.session_state.sources_by_notebook[notebook_name] = []
+    st.session_state.selected_sources_by_notebook[notebook_name] = []
+    st.session_state.messages_by_notebook[notebook_name] = []
+    st.session_state.thread_titles[notebook_name] = "New conversation"
+    st.session_state.active_notebook_idx = len(st.session_state.notebooks) - 1
+    st.session_state.current_view = "workspace"
+    st.session_state.workspace_section = "Sources"
+    st.toast(f"Created “{notebook_name}”. Add your first document.")
+    st.rerun()
+
+
+# ---------------------------------------------------------------------------
+# SIDEBAR
+# ---------------------------------------------------------------------------
+with st.sidebar:
+    st.markdown(
+        """
+        <div class="brand">
+          <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">
+            <g fill="none" stroke="#12141c" stroke-width="1.8">
+              <path d="M7 8 16 15 25 8M7 8 9 23 16 15 23 24 25 8M9 23l14 1"/>
+            </g>
+            <g fill="#ffe14a" stroke="#12141c" stroke-width="1.8">
+              <circle cx="7" cy="8" r="3"/><circle cx="25" cy="8" r="3"/>
+              <circle cx="16" cy="15" r="3"/><circle cx="9" cy="23" r="3"/>
+              <circle cx="23" cy="24" r="3"/>
+            </g>
+          </svg>
+          <div>
+            <div class="brand-name">contexta</div>
+            <div class="brand-tag">Ask your documents anything</div>
+          </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    if st.button("＋  New notebook", key="sb-new", use_container_width=True):
+        create_notebook_dialog()
+
+    st.button(
+        "All notebooks",
+        key="sb-library",
+        on_click=_show_library,
+        type="primary" if st.session_state.current_view == "library" else "secondary",
+    )
+
+    st.caption("Your notebooks")
+    nb_query = ""
+    if len(st.session_state.notebooks) > 6:
+        nb_query = st.text_input(
+            "Find a notebook",
+            placeholder="Find a notebook",
+            label_visibility="collapsed",
+            key="sidebar-notebook-search",
+        ).casefold().strip()
+    if not st.session_state.notebooks:
+        st.caption("No notebooks yet.")
+    for idx, nb_item in enumerate(st.session_state.notebooks):
+        if nb_query and nb_query not in nb_item["name"].casefold():
+            continue
+        is_active = (
+            st.session_state.current_view == "workspace"
+            and idx == st.session_state.active_notebook_idx
+        )
+        st.button(
+            nb_item["name"],
+            key=f"sidebar-nb-{(nb_item['tags'][0] if nb_item['tags'] else 'other').lower()}-{idx}",
+            on_click=_open_notebook,
+            args=(idx,),
+            type="primary" if is_active else "secondary",
+        )
+
+# ---------------------------------------------------------------------------
+# VIEW 1: LIBRARY
+# ---------------------------------------------------------------------------
+if st.session_state.current_view == "library":
+    head_col, action_col = st.columns([7, 3], vertical_alignment="center")
+    with head_col:
+        total_sources = sum(
+            len(st.session_state.sources_by_notebook.get(nb["name"], []))
+            for nb in st.session_state.notebooks
+        )
+        st.markdown('<div class="page-title">Your shelf</div>', unsafe_allow_html=True)
+        st.markdown(
+            f'<div class="page-sub">{len(st.session_state.notebooks)} notebooks · '
+            f"{total_sources} documents</div>",
+            unsafe_allow_html=True,
+        )
+    with action_col:
+        if st.button("Create notebook", key="create-nb-btn", type="primary", use_container_width=True):
+            create_notebook_dialog()
+
+    if not st.session_state.notebooks:
+        empty_state(
+            "✳",
+            "Start with a notebook",
+            "Group related documents in a notebook, then ask questions and get "
+            "answers with citations. Create your first one to begin.",
+        )
+    else:
+        search_col, filter_col = st.columns([4, 6], vertical_alignment="center")
+        with search_col:
+            library_query = st.text_input(
+                "Search notebooks",
+                placeholder="Search by name, topic, or document",
+                label_visibility="collapsed",
+                key="library-search",
+            ).casefold().strip()
+        with filter_col:
+            library_filter = st.pills(
+                "Category",
+                ["All", *CATEGORIES],
+                default="All",
+                label_visibility="collapsed",
+                key="library-filter",
+            ) or "All"
+
+        visible = []
+        for i, nb in enumerate(st.session_state.notebooks):
+            names = st.session_state.sources_by_notebook.get(nb["name"], [])
+            haystack = " ".join([nb["name"], nb["preview"], *nb["tags"], *names]).casefold()
+            if (not library_query or library_query in haystack) and (
+                library_filter == "All" or library_filter in nb["tags"]
+            ):
+                visible.append((i, nb))
+
+        if not visible:
+            st.info("No notebooks match. Clear the search or choose another category.")
+
+        cols = st.columns(3, gap="medium")
+        for pos, (i, nb) in enumerate(visible):
+            n_src = len(st.session_state.sources_by_notebook.get(nb["name"], []))
+            with cols[pos % 3]:
+                with st.container(border=True, key=f"nbcard-{(nb['tags'][0] if nb['tags'] else 'other').lower()}-{i}"):
+                    tags = "".join(f'<span class="tag">{escape(t)}</span>' for t in nb["tags"])
+                    st.markdown(
+                        f'<div class="nb-title">{escape(nb["name"])}</div>{tags}'
+                        f'<span class="tag tag-status">{escape(nb["status"])}</span>'
+                        f'<div class="nb-meta">{n_src} {"document" if n_src == 1 else "documents"}</div>'
+                        f'<div class="nb-preview">{escape(nb["preview"])}</div>',
+                        unsafe_allow_html=True,
+                    )
+                    b1, b2 = st.columns(2)
+                    b1.button(
+                        "Open",
+                        key=f"open-ws-{i}",
+                        type="primary",
+                        use_container_width=True,
+                        on_click=_open_notebook,
+                        args=(i,),
+                    )
+                    b2.button(
+                        "Add documents",
+                        key=f"manage-src-{i}",
+                        use_container_width=True,
+                        on_click=_open_notebook,
+                        args=(i, "Sources"),
+                    )
+
+# ---------------------------------------------------------------------------
+# VIEW 2: WORKSPACE
+# ---------------------------------------------------------------------------
+else:
+    if not active_notebook:
+        empty_state("✳", "No notebook selected", "Create a notebook from the sidebar to get started.")
+        st.stop()
+
+    messages = st.session_state.messages_by_notebook.setdefault(active_notebook, [])
+    title = st.session_state.thread_titles.setdefault(active_notebook, "New conversation")
+
+    if st.session_state.get("llm_error") and ctx_graph is None:
+        st.error(
+            "The language model isn't set up, so chat and study tools are unavailable. "
+            f"Details: {st.session_state.llm_error}. "
+            "Check your provider settings in `.env` and restart the app."
+        )
+
+    head_col, action_col = st.columns([6, 4], vertical_alignment="center")
+    with head_col:
+        st.markdown(f'<div class="page-title">{escape(title)}</div>', unsafe_allow_html=True)
+        st.markdown(
+            f'<div class="page-sub">{escape(active_notebook)} · '
+            f"{len(selected_sources)} of {len(sources)} documents in use</div>",
+            unsafe_allow_html=True,
+        )
+    with action_col:
+        b_new, b_more = st.columns(2)
+        with b_new:
+            if st.button("New conversation", key="ws-new", use_container_width=True):
+                reset_conversation()
+                st.rerun()
+        with b_more:
+            with st.popover("More", use_container_width=True):
+                if st.button("Rename conversation", key="ws-rename", use_container_width=True):
+                    rename_thread_dialog()
+                st.download_button(
+                    "Export as Markdown",
+                    data=export_thread(),
+                    file_name=f"contexta-{active_notebook.lower().replace(' ', '-')}.md",
+                    mime="text/markdown",
+                    use_container_width=True,
+                )
+
+    section = (
+        st.segmented_control(
+            "Section",
+            SECTIONS,
+            selection_mode="single",
+            key="workspace_section",
+            label_visibility="collapsed",
+        )
+        or "Chat"
+    )
+
+    # ------------------------------------------------------------------ CHAT
+    if section == "Chat":
+        pending = any(m.get("_hitl_pending") for m in messages)
+
+        if not messages:
+            if not sources:
+                empty_state(
+                    "1",
+                    "Add a document to begin",
+                    "Upload a PDF, PPTX, or TXT file. Contexta indexes it so you can ask "
+                    "questions and see exactly where each answer comes from.",
+                )
+                _, mid, _ = st.columns([2, 2, 2])
+                mid.button(
+                    "Add documents",
+                    key="empty-add",
+                    type="primary",
+                    use_container_width=True,
+                    on_click=_goto,
+                    args=("Sources",),
+                )
+            elif not selected_sources:
+                empty_state(
+                    "2",
+                    "Choose which documents to use",
+                    "Select at least one indexed document to include in this conversation.",
+                )
+                _, mid, _ = st.columns([2, 2, 2])
+                mid.button(
+                    "Choose documents",
+                    key="empty-choose",
+                    type="primary",
+                    use_container_width=True,
+                    on_click=_goto,
+                    args=("Sources",),
+                )
+            else:
+                empty_state(
+                    "3",
+                    "Ask your first question",
+                    "Type below, or start with one of these.",
+                )
+                s_cols = st.columns(len(SUGGESTED_PROMPTS), gap="medium")
+                for n, suggestion in enumerate(SUGGESTED_PROMPTS):
+                    s_cols[n].button(
+                        suggestion,
+                        key=f"suggest-{n}",
+                        use_container_width=True,
+                        on_click=_queue_prompt,
+                        args=(suggestion,),
+                    )
+
+        for message in messages:
+            render_message(message)
+
+        if pending:
+            st.markdown(
+                '<div class="approval"><strong>Review needed.</strong> '
+                "Read the answer above, then approve to keep it or reject to discard it.</div>",
+                unsafe_allow_html=True,
+            )
+            a1, a2, _ = st.columns([1, 1, 3])
+            decision: Optional[bool] = None
+            if a1.button("Approve", key="hitl-approve", type="primary", use_container_width=True):
+                decision = True
+            if a2.button("Reject", key="hitl-reject", use_container_width=True):
+                decision = False
+            if decision is not None:
+                with st.spinner("Finishing up..."):
+                    final = ctx_graph.resume(graph_thread, decision=decision)
+                st.session_state.graph_result = final
+                _finalize_pending_message(final, active_notebook)
+                st.rerun()
+
+        if not sources:
+            placeholder = "Add a document first to start asking questions"
+        elif not selected_sources:
+            placeholder = "Choose at least one document to ask about"
+        elif pending:
+            placeholder = "Approve or reject the answer above to continue"
+        else:
+            placeholder = "Ask a question about your selected documents"
+
+        typed = st.chat_input(
+            placeholder,
+            disabled=(not selected_sources or pending or ctx_graph is None),
+        )
+        prompt = typed or st.session_state.pop("queued_prompt", None)
+
+        if prompt and ctx_graph is not None:
+            messages.append({"role": "user", "content": prompt})
+            with st.chat_message("user"):
+                st.markdown(prompt)
+            result = None
+            with st.chat_message("assistant"):
+                with st.spinner("Searching your documents..."):
+                    try:
+                        result = ctx_graph.run(
+                            query=prompt,
+                            notebook_id=active_notebook,
+                            thread_id=graph_thread,
+                            document_summaries=list(selected_sources),
+                        )
+                    except Exception as exc:  # noqa: BLE001
+                        messages.append({
+                            "role": "assistant",
+                            "content": f"I couldn't answer that: {exc}. Try again, or rephrase your question.",
+                            "sources": [],
+                            "meta": None,
+                        })
+            if result is not None:
+                st.session_state.graph_result = result
+                messages.append(
+                    _assistant_message(result, pending=result.get("approval_status") == "pending")
+                )
+            st.rerun()
+
+    # --------------------------------------------------------------- SOURCES
+    elif section == "Sources":
+        left, right = st.columns([5, 6], gap="large")
+
+        with left:
+            with st.container(border=True):
+                st.markdown("#### Add documents")
+                st.caption("PDF, PPTX, or TXT. Indexing makes the contents searchable.")
+                uploaded_files = st.file_uploader(
+                    "Choose files",
+                    type=["pdf", "pptx", "txt"],
+                    accept_multiple_files=True,
+                    key=f"upload-{active_notebook}",
+                    label_visibility="collapsed",
+                )
+                pending_files = [f for f in uploaded_files or [] if f.name not in sources]
+                n_files = len(pending_files)
+                label = f"Index {n_files} {'document' if n_files == 1 else 'documents'}"
+                if pending_files and st.button(
+                    label,
+                    key=f"index-files-{active_notebook}",
+                    type="primary",
+                    use_container_width=True,
+                ):
+                    added, failed, total_chunks = [], [], 0
+                    try:
+                        with st.spinner("Preparing the document indexer..."):
+                            if ctx_graph is not None:
+                                vector_store = ctx_graph.vector_store
+                                embedding_model = ctx_graph.embedding_model
+                            else:
+                                vector_store, embedding_model = get_ingestion_resources()
+                    except Exception as exc:  # noqa: BLE001
+                        st.error(f"Could not prepare document indexing: {exc}")
+                    else:
+                        noun = "document" if n_files == 1 else "documents"
+                        progress = st.progress(0, text=f"Starting to index {n_files} {noun}...")
+                        for n, uploaded in enumerate(pending_files, start=1):
+                            try:
+                                with st.spinner(f"Indexing {uploaded.name} ({n} of {n_files})..."):
+                                    result = ingest_uploaded_document(
+                                        file_name=uploaded.name,
+                                        file_content=uploaded.getvalue(),
+                                        notebook_id=active_notebook,
+                                        vector_store=vector_store,
+                                        embedding_model=embedding_model,
+                                    )
+                                added.append(uploaded.name)
+                                total_chunks += result["chunk_count"]
+                            except Exception as exc:  # noqa: BLE001
+                                failed.append(uploaded.name)
+                                st.error(f"Could not index {uploaded.name}: {exc}")
+                            progress.progress(n / n_files, text=f"Processed {n} of {n_files} {noun}")
+                        progress.empty()
+
+                        if added:
+                            sources.extend(added)
+                            for nb in st.session_state.notebooks:
+                                if nb["name"] == active_notebook:
+                                    nb["sources_count"] = len(sources)
+                                    nb["status"] = "Documents indexed"
+                                    nb["preview"] = f"{len(sources)} indexed: " + ", ".join(sources[:3])
+                            st.session_state.selected_sources_by_notebook[active_notebook] = list(
+                                dict.fromkeys([*selected_sources, *added])
+                            )
+                            st.toast(
+                                f"Indexed {len(added)} {'document' if len(added) == 1 else 'documents'} "
+                                f"({total_chunks} searchable chunks). Ready to ask questions."
+                            )
+                        if failed:
+                            st.warning(
+                                f"{len(failed)} failed. They stay in the uploader so you can retry."
+                            )
+                        elif added:
+                            st.rerun()
+
+        with right:
+            with st.container(border=True):
+                st.markdown("#### Documents in this notebook")
+                if not sources:
+                    st.caption("Nothing indexed yet. Add a document on the left.")
+                else:
+                    st.caption("Tick the documents to include when you ask questions.")
+                    current = set(selected_sources)
+                    new_selection = []
+                    for src in list(sources):
+                        c_name, c_rm = st.columns([9, 1], vertical_alignment="center")
+                        if c_name.checkbox(
+                            src,
+                            value=src in current,
+                            key=f"inc|{active_notebook}|{src}",
+                        ):
+                            new_selection.append(src)
+                        if c_rm.button("✕", key=f"rm|{active_notebook}|{src}", help=f"Remove {src}"):
+                            sources.remove(src)
+                            st.session_state.selected_sources_by_notebook[active_notebook] = [
+                                s for s in new_selection if s != src
+                            ]
+                            st.toast(f"Removed {src}.")
+                            st.rerun()
+                    st.session_state.selected_sources_by_notebook[active_notebook] = new_selection
+                    if new_selection:
+                        st.button(
+                            "Start asking questions",
+                            key="sources-to-chat",
+                            type="primary",
+                            use_container_width=True,
+                            on_click=_goto,
+                            args=("Chat",),
+                        )
+
+    # ----------------------------------------------------------- STUDY TOOLS
+    elif section == "Study tools":
+        if not sources:
+            empty_state(
+                "✦",
+                "Study tools need a document",
+                "Index a document first, then create summaries, quizzes, flashcards, or comparisons.",
+            )
+            _, mid, _ = st.columns([2, 2, 2])
+            mid.button(
+                "Add documents",
+                key="study-add",
+                type="primary",
+                use_container_width=True,
+                on_click=_goto,
+                args=("Sources",),
+            )
+        elif ctx_graph is None:
+            st.warning(
+                "Study tools need a language model. Check your provider settings and restart the app."
+            )
+        else:
+            study_sources = st.multiselect(
+                "Documents to work with",
+                options=sources,
+                default=selected_sources or list(sources),
+                help="Pick one document for summaries, quizzes, and flashcards. "
+                "Pick two or more to compare.",
+            )
+            study_outputs = st.session_state.study_outputs_by_notebook.setdefault(active_notebook, {})
+
+            def _document_text(source: str) -> str:
+                docs = load_notebook_documents(
+                    vector_store=ctx_graph.vector_store,
+                    notebook_id=active_notebook,
+                    document_names=[source],
+                )
+                text = docs.get(source)
+                if not text:
+                    raise ValueError(f"No indexed text found for {source}.")
+                return text
+
+            if not study_sources:
+                st.info("Choose at least one document to get started.")
+            else:
+                t_sum, t_quiz, t_cards, t_cmp = st.tabs(["Summary", "Quiz", "Flashcards", "Compare"])
+
+                with t_sum:
+                    summary_source = st.selectbox(
+                        "Document to summarize",
+                        options=study_sources,
+                        key=f"study-summary-source-{active_notebook}",
+                    )
+                    summary_key = f"summary|{summary_source}"
+                    if st.button("Generate summary", key=f"study-summary-run-{active_notebook}", type="primary"):
+                        progress = st.progress(0, text="Loading indexed document...")
+
+                        def update_summary_progress(phase: str, completed: int, total: int) -> None:
+                            if phase == "summarizing" and total:
+                                progress.progress(
+                                    0.9 * completed / total,
+                                    text=f"Summarizing section {completed} of {total}...",
+                                )
+                            else:
+                                progress.progress(0.95, text="Combining section summaries...")
+
+                        try:
+                            study_outputs[summary_key] = DocumentSummarizer(
+                                ctx_graph.llm_client
+                            ).summarize_document(
+                                _document_text(summary_source),
+                                progress_callback=update_summary_progress,
+                            )
+                        except Exception as exc:  # noqa: BLE001
+                            st.error(f"Could not generate the summary: {exc}")
+                        finally:
+                            progress.empty()
+                    if summary_key in study_outputs:
+                        with st.container(border=True):
+                            st.markdown(study_outputs[summary_key])
+
+                with t_quiz:
+                    quiz_source = st.selectbox(
+                        "Document for quiz",
+                        options=study_sources,
+                        key=f"study-quiz-source-{active_notebook}",
+                    )
+                    num_questions = st.slider(
+                        "Number of questions", 3, 10, 5, key=f"study-quiz-count-{active_notebook}"
+                    )
+                    quiz_key = f"quiz|{quiz_source}|{num_questions}"
+                    answer_prefix = f"study-quiz-answer-{active_notebook}-{quiz_source}-{num_questions}"
+                    if st.button("Generate quiz", key=f"study-quiz-run-{active_notebook}", type="primary"):
+                        try:
+                            with st.spinner("Creating your quiz..."):
+                                study_outputs[quiz_key] = QuizGenerator(
+                                    ctx_graph.llm_client
+                                ).generate_quiz(
+                                    _document_text(quiz_source), num_questions=num_questions
+                                )
+                            for index in range(num_questions):
+                                st.session_state.pop(f"{answer_prefix}-{index}", None)
+                            st.session_state.pop(f"{quiz_key}|score", None)
+                        except Exception as exc:  # noqa: BLE001
+                            st.error(f"Could not generate the quiz: {exc}")
+
+                    quiz_questions = study_outputs.get(quiz_key)
+                    if quiz_questions:
+                        for index, question in enumerate(quiz_questions):
+                            with st.container(border=True):
+                                st.markdown(f"**{index + 1}. {question['question']}**")
+                                st.radio(
+                                    "Choose one answer",
+                                    options=question["options"],
+                                    index=None,
+                                    key=f"{answer_prefix}-{index}",
+                                    label_visibility="collapsed",
+                                )
+                        if st.button("Check answers", key=f"{quiz_key}|check", type="primary"):
+                            answers = [
+                                st.session_state.get(f"{answer_prefix}-{i}")
+                                for i in range(len(quiz_questions))
+                            ]
+                            if any(a is None for a in answers):
+                                st.warning("Answer every question before checking.")
+                            else:
+                                st.session_state[f"{quiz_key}|score"] = sum(
+                                    a == q["correct_answer"] for a, q in zip(answers, quiz_questions)
+                                )
+                        score = st.session_state.get(f"{quiz_key}|score")
+                        if score is not None:
+                            st.success(f"Your score: {score} / {len(quiz_questions)}")
+                            with st.expander("Review answers"):
+                                for index, question in enumerate(quiz_questions, start=1):
+                                    st.markdown(f"**{index}. {question['correct_answer']}**")
+                                    st.caption(question["explanation"])
+
+                with t_cards:
+                    card_source = st.selectbox(
+                        "Document for flashcards",
+                        options=study_sources,
+                        key=f"study-flashcard-source-{active_notebook}",
+                    )
+                    num_cards = st.slider(
+                        "Number of flashcards", 3, 20, 10, key=f"study-flashcard-count-{active_notebook}"
+                    )
+                    card_key = f"flashcards|{card_source}|{num_cards}"
+                    if st.button("Generate flashcards", key=f"study-flashcards-run-{active_notebook}", type="primary"):
+                        try:
+                            with st.spinner("Creating your flashcards..."):
+                                study_outputs[card_key] = FlashcardGenerator(
+                                    ctx_graph.llm_client
+                                ).generate_flashcards(
+                                    _document_text(card_source), num_flashcards=num_cards
+                                )
+                        except Exception as exc:  # noqa: BLE001
+                            st.error(f"Could not generate flashcards: {exc}")
+                    for index, card in enumerate(study_outputs.get(card_key, []), start=1):
+                        with st.expander(f"Card {index}: {card['question']}"):
+                            st.write(card["answer"])
+
+                with t_cmp:
+                    if len(study_sources) < 2:
+                        st.info("Choose at least two documents above to compare them.")
+                    else:
+                        cmp_key = "comparison|" + "|".join(sorted(study_sources))
+                        if st.button("Compare documents", key=f"study-compare-run-{active_notebook}", type="primary"):
+                            try:
+                                with st.spinner("Comparing documents..."):
+                                    docs = load_notebook_documents(
+                                        vector_store=ctx_graph.vector_store,
+                                        notebook_id=active_notebook,
+                                        document_names=study_sources,
+                                    )
+                                    study_outputs[cmp_key] = DocumentComparator(
+                                        ctx_graph.llm_client
+                                    ).compare_documents(docs)
+                            except Exception as exc:  # noqa: BLE001
+                                st.error(f"Could not compare documents: {exc}")
+                        comparison = study_outputs.get(cmp_key)
+                        if comparison:
+                            st.markdown("#### Overview")
+                            st.write(comparison["summary"])
+                            col_s, col_d = st.columns(2)
+                            with col_s:
+                                st.markdown("#### Similarities")
+                                for item in comparison["similarities"] or []:
+                                    st.markdown(f"- {item}")
+                                if not comparison["similarities"]:
+                                    st.caption("No similarities identified.")
+                            with col_d:
+                                st.markdown("#### Differences")
+                                for item in comparison["differences"] or []:
+                                    st.markdown(f"- {item}")
+                                if not comparison["differences"]:
+                                    st.caption("No differences identified.")
+                            st.markdown("#### Unique to each document")
+                            for name, points in comparison["unique_points"].items():
+                                with st.expander(name):
+                                    if points:
+                                        for point in points:
+                                            st.markdown(f"- {point}")
+                                    else:
+                                        st.caption("None identified.")
+
+    # ----------------------------------------------------------- KNOWLEDGE MAP
+    else:
+        empty_state(
+            "⌘",
+            "Knowledge map is coming soon",
+            "This view will show how concepts connect across your documents. "
+            "For now, use Chat to explore them.",
+        )
