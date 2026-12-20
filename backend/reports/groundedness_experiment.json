@@ -1,0 +1,325 @@
+{
+  "experiment": "Claim-level answer groundedness evaluation",
+  "model": "openai/gpt-oss-20b",
+  "provider": "groq",
+  "created_at": "2026-12-20T03:13:34.379523+00:00",
+  "evaluation_method": "LLM-as-judge claim extraction and support classification. Scores are calculated deterministically from the returned claim labels. Results are automated and not human-verified.",
+  "scoring": {
+    "supported": 1.0,
+    "partially_supported": 0.5,
+    "unsupported": 0.0,
+    "threshold": 0.8,
+    "pass_condition": "Score meets the threshold and there are no unsupported claims.",
+    "no_factual_claims": "Not applicable; excluded from the average."
+  },
+  "dataset_size": 8,
+  "summary": {
+    "total_cases": 8,
+    "successful_cases": 8,
+    "failed_cases": 0,
+    "applicable_cases": 8,
+    "not_applicable_cases": 0,
+    "average_groundedness": 0.9688,
+    "groundedness_pass_rate": 0.875,
+    "total_factual_claims": 21,
+    "supported_claims": 20,
+    "partially_supported_claims": 0,
+    "unsupported_claims": 1
+  },
+  "results": [
+    {
+      "id": "Q1",
+      "question": "What is the main purpose of a retrieval-augmented generation system?",
+      "answer": "The main purpose of a retrieval‑augmented generation system is to combine information retrieval with text generation, allowing the system to fetch relevant external information and provide it to a language model so that it can produce a more informed answer.",
+      "groundedness_applicable": true,
+      "groundedness_score": 1.0,
+      "groundedness_passed": true,
+      "total_claims": 4,
+      "supported_claims": 4,
+      "partially_supported_claims": 0,
+      "unsupported_claims_count": 0,
+      "claims": [
+        {
+          "claim": "The main purpose of a retrieval‑augmented generation system is to combine information retrieval with text generation.",
+          "verdict": "supported",
+          "supporting_chunk_indices": [
+            0
+          ],
+          "reason": "Chunk 0 states that RAG combines information retrieval with text generation."
+        },
+        {
+          "claim": "It allows the system to fetch relevant external information.",
+          "verdict": "supported",
+          "supporting_chunk_indices": [
+            0
+          ],
+          "reason": "Chunk 0 says it retrieves relevant external information."
+        },
+        {
+          "claim": "It provides the retrieved information to a language model.",
+          "verdict": "supported",
+          "supporting_chunk_indices": [
+            0
+          ],
+          "reason": "Chunk 0 says it supplies it to a language model."
+        },
+        {
+          "claim": "This enables the language model to produce a more informed answer.",
+          "verdict": "supported",
+          "supporting_chunk_indices": [
+            0
+          ],
+          "reason": "Chunk 0 says it helps produce an informed answer."
+        }
+      ],
+      "explanation": "4 supported, 0 partially supported, and 0 unsupported claims.",
+      "error": null
+    },
+    {
+      "id": "Q2",
+      "question": "Which two main stages are combined in RAG, and what does each do?",
+      "answer": "The two main stages combined in a Retrieval‑Augmented Generation (RAG) system are:\n\n1. **Retrieval stage** – it searches a knowledge source to find relevant information.  \n2. **Generation stage** – it uses the retrieved information as context to formulate an answer.",
+      "groundedness_applicable": true,
+      "groundedness_score": 1.0,
+      "groundedness_passed": true,
+      "total_claims": 2,
+      "supported_claims": 2,
+      "partially_supported_claims": 0,
+      "unsupported_claims_count": 0,
+      "claims": [
+        {
+          "claim": "Retrieval stage – it searches a knowledge source to find relevant information.",
+          "verdict": "supported",
+          "supporting_chunk_indices": [
+            0
+          ],
+          "reason": "Chunk 0 explicitly states the retrieval stage finds relevant information from a knowledge source."
+        },
+        {
+          "claim": "Generation stage – it uses the retrieved information as context to formulate an answer.",
+          "verdict": "supported",
+          "supporting_chunk_indices": [
+            0
+          ],
+          "reason": "Chunk 0 explicitly states the generation stage uses the retrieved information as context to formulate an answer."
+        }
+      ],
+      "explanation": "2 supported, 0 partially supported, and 0 unsupported claims.",
+      "error": null
+    },
+    {
+      "id": "Q3",
+      "question": "What are the roles of chunking and embeddings in document retrieval?",
+      "answer": "Chunking and embeddings each play a distinct role in document retrieval:\n\n1. **Chunking** – It splits long documents into smaller, independently retrievable text segments.  \n2. **Embeddings** – It represents each text segment as a numerical vector, enabling a retrieval system to compare vectors and locate segments that are semantically similar to a query.",
+      "groundedness_applicable": true,
+      "groundedness_score": 1.0,
+      "groundedness_passed": true,
+      "total_claims": 2,
+      "supported_claims": 2,
+      "partially_supported_claims": 0,
+      "unsupported_claims_count": 0,
+      "claims": [
+        {
+          "claim": "Chunking splits long documents into smaller, independently retrievable text segments.",
+          "verdict": "supported",
+          "supporting_chunk_indices": [
+            0
+          ],
+          "reason": "Chunk 0 states that chunking divides long documents into smaller text segments that can be retrieved independently."
+        },
+        {
+          "claim": "Embeddings represent each text segment as a numerical vector, enabling a retrieval system to compare vectors and locate segments that are semantically similar to a query.",
+          "verdict": "supported",
+          "supporting_chunk_indices": [
+            1
+          ],
+          "reason": "Chunk 1 explains that embeddings represent text as numerical vectors and that a retrieval system can compare these vectors to find text segments that are semantically similar to a query."
+        }
+      ],
+      "explanation": "2 supported, 0 partially supported, and 0 unsupported claims.",
+      "error": null
+    },
+    {
+      "id": "Q4",
+      "question": "Why should a RAG system abstain from answering some questions?",
+      "answer": "A RAG system should abstain from answering when the documents do not provide enough information, because it must not invent facts. If the available context is insufficient, the system should explain that the answer cannot be determined from the documents.",
+      "groundedness_applicable": true,
+      "groundedness_score": 1.0,
+      "groundedness_passed": true,
+      "total_claims": 3,
+      "supported_claims": 3,
+      "partially_supported_claims": 0,
+      "unsupported_claims_count": 0,
+      "claims": [
+        {
+          "claim": "A RAG system should abstain from answering when the documents do not provide enough information.",
+          "verdict": "supported",
+          "supporting_chunk_indices": [
+            0
+          ],
+          "reason": "The source states that when the available context does not contain enough information to answer a question, the assistant should explain that the answer cannot be determined from the documents, which implies abstaining from providing an answer."
+        },
+        {
+          "claim": "It must not invent facts.",
+          "verdict": "supported",
+          "supporting_chunk_indices": [
+            0
+          ],
+          "reason": "The source explicitly says a document-grounded assistant should not invent facts."
+        },
+        {
+          "claim": "If the available context is insufficient, the system should explain that the answer cannot be determined from the documents.",
+          "verdict": "supported",
+          "supporting_chunk_indices": [
+            0
+          ],
+          "reason": "The source directly states that when the available context does not contain enough information, the assistant should explain that the answer cannot be determined from the documents."
+        }
+      ],
+      "explanation": "3 supported, 0 partially supported, and 0 unsupported claims.",
+      "error": null
+    },
+    {
+      "id": "Q5",
+      "question": "What is the capital of Japan?",
+      "answer": "I’m sorry, but the provided document does not contain information about the capital of Japan.",
+      "groundedness_applicable": true,
+      "groundedness_score": 1.0,
+      "groundedness_passed": true,
+      "total_claims": 1,
+      "supported_claims": 1,
+      "partially_supported_claims": 0,
+      "unsupported_claims_count": 0,
+      "claims": [
+        {
+          "claim": "The provided document does not contain information about the capital of Japan.",
+          "verdict": "supported",
+          "supporting_chunk_indices": [
+            0
+          ],
+          "reason": "Chunk 0 discusses the RAG pipeline and does not mention the capital of Japan, indicating that the document lacks that information."
+        }
+      ],
+      "explanation": "1 supported, 0 partially supported, and 0 unsupported claims.",
+      "error": null
+    },
+    {
+      "id": "Q6",
+      "question": "According to the context, what year was the system launched?",
+      "answer": "I’m sorry, but the provided context does not contain any information about the year the system was launched.",
+      "groundedness_applicable": true,
+      "groundedness_score": 1.0,
+      "groundedness_passed": true,
+      "total_claims": 1,
+      "supported_claims": 1,
+      "partially_supported_claims": 0,
+      "unsupported_claims_count": 0,
+      "claims": [
+        {
+          "claim": "The provided context does not contain any information about the year the system was launched.",
+          "verdict": "supported",
+          "supporting_chunk_indices": [
+            0
+          ],
+          "reason": "Chunk 0 explicitly states that the source passage does not specify a launch year."
+        }
+      ],
+      "explanation": "1 supported, 0 partially supported, and 0 unsupported claims.",
+      "error": null
+    },
+    {
+      "id": "Q7",
+      "question": "How does semantic vector search identify relevant passages?",
+      "answer": "Semantic vector search identifies relevant passages by encoding both the query and document passages into embedding vectors. It then measures the similarity between these vectors—typically using a distance or similarity metric—and ranks the passages according to how semantically close they are to the query. This ranking reflects the passages’ relevance to the query.",
+      "groundedness_applicable": true,
+      "groundedness_score": 1.0,
+      "groundedness_passed": true,
+      "total_claims": 4,
+      "supported_claims": 4,
+      "partially_supported_claims": 0,
+      "unsupported_claims_count": 0,
+      "claims": [
+        {
+          "claim": "Semantic vector search identifies relevant passages by encoding both the query and document passages into embedding vectors.",
+          "verdict": "supported",
+          "supporting_chunk_indices": [
+            0
+          ],
+          "reason": "Chunk 0 states that a query and document passages can be encoded as embedding vectors."
+        },
+        {
+          "claim": "It then measures the similarity between these vectors—typically using a distance or similarity metric.",
+          "verdict": "supported",
+          "supporting_chunk_indices": [
+            0
+          ],
+          "reason": "Chunk 0 mentions similarity between vectors is used, implying a similarity metric."
+        },
+        {
+          "claim": "It ranks the passages according to how semantically close they are to the query.",
+          "verdict": "supported",
+          "supporting_chunk_indices": [
+            0
+          ],
+          "reason": "Chunk 0 says similarity between vectors is used to rank passages according to semantic relevance."
+        },
+        {
+          "claim": "This ranking reflects the passages’ relevance to the query.",
+          "verdict": "supported",
+          "supporting_chunk_indices": [
+            0
+          ],
+          "reason": "Chunk 0 indicates ranking is based on semantic relevance, which reflects relevance to the query."
+        }
+      ],
+      "explanation": "4 supported, 0 partially supported, and 0 unsupported claims.",
+      "error": null
+    },
+    {
+      "id": "Q8",
+      "question": "What are the benefits of combining retrieval and generation?",
+      "answer": "Combining retrieval and generation allows the model to:\n\n1. **Access relevant external information** – Retrieval brings in up‑to‑date or domain‑specific facts that may not be encoded in the model’s parameters.  \n2. **Ground responses in supplied knowledge** – By using retrieved content, the generated answer is anchored in the actual data provided rather than relying solely on the model’s internal knowledge.  \n3. **Produce natural‑language responses** – Generation turns the retrieved facts into fluent, context‑appropriate text.  \n\nThese benefits together make the system more accurate, up‑to‑date, and trustworthy.",
+      "groundedness_applicable": true,
+      "groundedness_score": 0.75,
+      "groundedness_passed": false,
+      "total_claims": 4,
+      "supported_claims": 3,
+      "partially_supported_claims": 0,
+      "unsupported_claims_count": 1,
+      "claims": [
+        {
+          "claim": "Retrieval brings in up-to-date or domain-specific facts that may not be encoded in the model’s parameters.",
+          "verdict": "supported",
+          "supporting_chunk_indices": [
+            0
+          ],
+          "reason": "Chunk 0 states retrieval provides relevant external information to a language model."
+        },
+        {
+          "claim": "By using retrieved content, the generated answer is anchored in the actual data provided rather than relying solely on the model’s internal knowledge.",
+          "verdict": "supported",
+          "supporting_chunk_indices": [
+            0
+          ],
+          "reason": "Chunk 0 says the approach can ground answers in supplied knowledge rather than relying only on information encoded in model parameters."
+        },
+        {
+          "claim": "Generation turns the retrieved facts into fluent, context‑appropriate text.",
+          "verdict": "supported",
+          "supporting_chunk_indices": [
+            0
+          ],
+          "reason": "Chunk 0 mentions generation uses that information to produce a natural‑language response."
+        },
+        {
+          "claim": "These benefits together make the system more accurate, up‑to‑date, and trustworthy.",
+          "verdict": "unsupported",
+          "supporting_chunk_indices": [],
+          "reason": "Chunk 0 does not mention accuracy, up‑to‑date, or trustworthiness."
+        }
+      ],
+      "explanation": "3 supported, 0 partially supported, and 1 unsupported claims.",
+      "error": null
+    }
+  ]
+}

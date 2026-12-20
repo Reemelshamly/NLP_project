@@ -1,4 +1,3 @@
-
 """Document-aware query classification for the agent workflow."""
 
 import json
@@ -39,9 +38,14 @@ class QueryClassifier:
         self,
         query: str,
         document_summaries: List[str],
+        selected_document_names: List[str] | None = None,
     ) -> Dict[str, str]:
         """
         Classify query intent, complexity, and required data source.
+
+        Document summaries and selected filenames are deliberately separate.
+        Filenames identify selected documents but must never be treated as
+        evidence about their contents.
 
         Returns:
             {
@@ -65,9 +69,28 @@ class QueryClassifier:
                 "Every document summary must be a non-empty string."
             )
 
+        if selected_document_names is None:
+            selected_document_names = []
+
+        if not isinstance(selected_document_names, list):
+            raise ValueError("selected_document_names must be a list.")
+
+        if any(
+            not isinstance(name, str) or not name.strip()
+            for name in selected_document_names
+        ):
+            raise ValueError(
+                "Every selected document name must be a non-empty string."
+            )
+
         summaries_text = "\n\n".join(
             f"Document {index + 1}:\n{summary.strip()}"
             for index, summary in enumerate(document_summaries)
+        ) or "No document summaries were supplied."
+
+        document_names_text = "\n".join(
+            f"- {name.strip()}"
+            for name in selected_document_names
         ) or "No documents are selected."
 
         messages = [
@@ -96,7 +119,12 @@ class QueryClassifier:
                     "multiple reasoning steps; otherwise set it to 'simple'.\n"
                     "Do not classify a document question as out of scope "
                     "merely because the summaries do not contain the exact "
-                    "answer; retrieval will assess evidence availability.\n\n"
+                    "answer; retrieval will assess evidence availability.\n"
+                    "Selected filenames indicate which documents are "
+                    "available, but filenames are not document summaries "
+                    "and are not evidence. Never infer document facts from "
+                    "a filename. Use the user's query to classify intent; "
+                    "retrieval will find supporting content.\n\n"
                     "Return only a valid JSON object with exactly these keys:\n"
                     '{"query_category": "...", "complexity": "simple|complex", '
                     '"data_source": "...", "reason": "..."}'
@@ -106,6 +134,10 @@ class QueryClassifier:
                 "role": "user",
                 "content": (
                     f"Uploaded document summaries:\n{summaries_text}\n\n"
+                    f"Selected document filenames:\n{document_names_text}\n\n"
+                    "Important: filenames identify selected documents only. "
+                    "They do not describe document contents. Do not infer "
+                    "facts from filenames.\n\n"
                     f"User query:\n{query.strip()}"
                 ),
             },
@@ -136,12 +168,18 @@ class QueryClassifier:
                 f"Invalid query category returned by LLM: {category}"
             )
 
-        if not isinstance(complexity, str) or complexity not in VALID_COMPLEXITIES:
+        if (
+            not isinstance(complexity, str)
+            or complexity not in VALID_COMPLEXITIES
+        ):
             raise ValueError(
                 f"Invalid query complexity returned by LLM: {complexity}"
             )
 
-        if not isinstance(data_source, str) or data_source not in VALID_DATA_SOURCES:
+        if (
+            not isinstance(data_source, str)
+            or data_source not in VALID_DATA_SOURCES
+        ):
             raise ValueError(
                 f"Invalid data source returned by LLM: {data_source}"
             )
@@ -152,6 +190,7 @@ class QueryClassifier:
             OUT_OF_SCOPE: "none",
             CLARIFICATION_NEEDED: "none",
         }[category]
+
         if data_source != expected_data_source:
             raise ValueError(
                 f"Data source for {category} must be {expected_data_source}."

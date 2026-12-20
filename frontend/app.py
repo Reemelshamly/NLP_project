@@ -956,7 +956,7 @@ else:
                             query=prompt,
                             notebook_id=active_notebook,
                             thread_id=graph_thread,
-                            document_summaries=list(selected_sources),
+                            selected_document_names=list(selected_sources),
                         )
                     except Exception as exc:  # noqa: BLE001
                         messages.append({
